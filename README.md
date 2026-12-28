@@ -1,5 +1,7 @@
 # moorCtlr
 
+### [🚀 Open the live app → moorctrl.rezn8.ai](https://moorctrl.rezn8.ai)
+
 [![CI](https://github.com/MoorCtrl/moorctrl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MoorCtrl/moorctrl/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Open-source control plane for AI agents.** Define agents, skills, teams and visual workflows. Connect any model, tool or channel. Enforce least-privilege permissions, human approvals and audit.
@@ -18,6 +20,14 @@
 - **Runtime & operations** — built-in runtime, memory, traces, jobs, events, audit log and embedded worker.
 - **Organizations** — passwordless sign-in, optional passwords, Google OAuth, `/w/<slug>` workspace links and isolated tenant data.
 - **Governance** — explicit AI permissions, scoped operator tabs, anti-escalation rules and fail-closed drafts.
+
+## Screenshots
+
+| Workflows & sequences | Tool Registry |
+| --- | --- |
+| ![Visual workflow sequence](docs/screenshots/workflows.png) | ![Tool Registry](docs/screenshots/tools.png) |
+| Playbooks | Get started |
+| ![Playbooks](docs/screenshots/playbooks.png) | ![Get started](docs/screenshots/onboarding.png) |
 
 ## Quick start
 
