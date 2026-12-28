@@ -1,22 +1,35 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { toneTextClass } from "@/components/control-plane/tones";
 
-export function Panel({ title, subtitle, right, children, tint }: {
+export function Panel({
+  title,
+  subtitle,
+  right,
+  children,
+  tint,
+  sideBySide,
+}: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
   children: ReactNode;
   tint?: "accent";
+  sideBySide?: boolean;
 }) {
   return (
     <section
-      className={`hairline-panel${tint ? " hairline-panel-accent" : ""}`}
+      className={`mb-2 border-b border-border bg-tint px-2 py-1.5 sm:mb-2.5 sm:px-2.5 sm:py-2 ${tint ? "border-l-2 border-l-accent" : ""}`}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 6, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div style={{ minWidth: 0 }}>
-          <h3 className="panel-title">{title}</h3>
-          {subtitle && <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.45 }}>{subtitle}</p>}
+      <div className="mb-1 flex flex-wrap items-start justify-between gap-1.5 sm:mb-1.5 sm:gap-2">
+        <div className={`min-w-0 ${sideBySide ? "flex-[1_1_260px]" : ""}`}>
+          <h3 className="m-0 font-mono text-[11px] font-semibold uppercase tracking-wider text-text-secondary sm:text-base sm:tracking-widest">
+            {title}
+          </h3>
+          {subtitle && (
+            <p className="mt-0.5 text-xs leading-snug text-text-muted sm:text-base sm:leading-normal">{subtitle}</p>
+          )}
         </div>
         {right}
       </div>
@@ -25,15 +38,29 @@ export function Panel({ title, subtitle, right, children, tint }: {
   );
 }
 
-export function Stat({ label, value, tone, sub }: {
-  label: string; value: string | number; tone?: string; sub?: string;
+export function Stat({
+  label,
+  value,
+  tone,
+  sub,
+}: {
+  label: string;
+  value: string | number;
+  tone?: string;
+  sub?: string;
 }) {
   const longText = typeof value === "string" && value.length > 9;
   return (
-    <div className="stat-cell">
-      <div className="kv-label" style={{ marginBottom: 2 }}>{label}</div>
-      <div className="stat-value" style={{ color: tone, fontSize: longText ? 14 : undefined, wordBreak: longText ? "break-word" : undefined, lineHeight: longText ? 1.3 : undefined }}>{value}</div>
-      {sub && <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.4 }}>{sub}</div>}
+    <div className="min-w-0 bg-tint-strong px-2 py-1 sm:py-1.5">
+      <div className="mb-0.5 font-mono text-[10px] uppercase tracking-wider text-text-muted sm:text-base sm:tracking-widest">
+        {label}
+      </div>
+      <div
+        className={`font-semibold tabular-nums ${longText ? "break-words text-sm leading-snug sm:text-base" : "text-base leading-snug sm:text-2xl"} ${tone ? toneTextClass(tone) : "text-text-primary"}`}
+      >
+        {value}
+      </div>
+      {sub && <div className="mt-0.5 text-sm sm:text-base leading-snug text-text-muted">{sub}</div>}
     </div>
   );
 }
@@ -43,14 +70,14 @@ export function statusTone(status: string) {
     case "succeeded":
     case "active":
     case "published":
-      return "var(--success, #4ade80)";
+      return "var(--success, var(--tone-green-strong))";
     case "failed":
     case "archived":
     case "disabled":
-      return "var(--danger, #f87171)";
+      return "var(--danger, var(--tone-red-strong))";
     case "running":
     case "paused":
-      return "var(--warning, #fbbf24)";
+      return "var(--warning, var(--tone-amber-strong))";
     default:
       return "var(--text-muted)";
   }
@@ -58,20 +85,21 @@ export function statusTone(status: string) {
 
 export function Status({ value }: { value: string }) {
   return (
-    <span style={{
-      color: statusTone(value), fontWeight: 600,
-      fontFamily: "var(--font-mono)", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em",
-    }}>{value}</span>
+    <span
+      className={`font-mono text-xs font-semibold uppercase tracking-[0.08em] sm:text-base ${toneTextClass(statusTone(value))}`}
+    >
+      {value}
+    </span>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p style={{ color: "var(--text-muted)", fontSize: 11, margin: 0, padding: "6px 0", lineHeight: 1.5 }}>{children}</p>;
+  return <p className="m-0 py-1.5 text-xs leading-normal text-text-muted sm:text-base">{children}</p>;
 }
 
 export function JsonBlock({ value, max = 6000 }: { value: unknown; max?: number }) {
   if (value === null || value === undefined || value === "") {
-    return <span style={{ color: "var(--text-muted)" }}>—</span>;
+    return <span className="text-text-muted">—</span>;
   }
   let text = "";
   try {
@@ -81,11 +109,9 @@ export function JsonBlock({ value, max = 6000 }: { value: unknown; max?: number 
   }
   if (text.length > max) text = text.slice(0, max) + "\n…";
   return (
-    <pre style={{
-      margin: 0, padding: "6px 8px", borderRadius: 0, background: "var(--tint-neutral)",
-      border: "none", borderLeft: "1px solid var(--border)", fontSize: 10.5,
-      overflowX: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 260,
-    }}>{text}</pre>
+    <pre className="m-0 max-h-[220px] overflow-x-auto whitespace-pre-wrap break-words bg-tint px-2 py-1.5 text-xs sm:max-h-[260px] sm:text-base">
+      {text}
+    </pre>
   );
 }
 

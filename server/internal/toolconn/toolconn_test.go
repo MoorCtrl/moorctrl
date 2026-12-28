@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 func TestValidateToolNameRejectsBuiltinsAndReserved(t *testing.T) {

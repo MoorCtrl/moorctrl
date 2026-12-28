@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 var traceIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$`)

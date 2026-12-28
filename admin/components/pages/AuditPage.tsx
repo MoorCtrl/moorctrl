@@ -5,7 +5,7 @@ import { adminAPI, RuntimeConfig } from "@/lib/api";
 import { useConsole } from "@/contexts/ConsoleContext";
 import { PageHeader } from "@/components/PageHeader";
 import { AuditPanel } from "@/components/AuditPanel";
-import { Badge } from "@/components/control-plane/shared";
+import { Badge, toneTextClass } from "@/components/control-plane/shared";
 import { fmtDuration } from "@/components/ui";
 import { ScrollText } from "lucide-react";
 
@@ -16,21 +16,61 @@ export function AuditPage() {
 
   useEffect(() => {
     let cancelled = false;
-    adminAPI.getConfig().then(r => { if (!cancelled) setCfg(r.data); }).catch(() => undefined);
-    return () => { cancelled = true; };
+    adminAPI
+      .getConfig()
+      .then(r => {
+        if (!cancelled) setCfg(r.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const rows: Array<[string, string]> = [
-    ["Runtime", runtime.name],
-    ["Default provider", runtime.providers_count === 0 && !runtime.llm_configured ? "Not connected" : `${runtime.connection_name || "Environment"} · ${runtime.provider === "anthropic" ? "Anthropic Messages API" : "OpenAI-compatible"}`],
-    ["Default model", runtime.model || "not set"],
-    ["Provider ready", runtime.llm_configured ? "yes" : "no"],
-    ["Prompt template", runtime.prompt_version],
-    ["Policy version", policy_version],
-    ["Tools registered", `${runtime.tools.length}`],
-    ["Memory scopes", runtime.memory_scopes.join(", ")],
-    ["Service", cfg ? `v${cfg.service.version} · ${cfg.service.app_env} · uptime ${fmtDuration(cfg.service.uptime_seconds * 1000)}` : "—"],
-    ["Worker", cfg ? (cfg.worker.enabled ? `running · tick ${cfg.worker.interval_seconds}s · probe every ${Math.round(cfg.worker.provider_probe_interval_seconds / 60)}m` : "disabled") : "—"],
+  const providerConnected = runtime.providers_count > 0 || runtime.llm_configured;
+  const rows: Array<{ label: string; value: string; tone: string }> = [
+    { label: "Runtime", value: runtime.name, tone: "var(--tone-teal)" },
+    {
+      label: "Default provider",
+      value: providerConnected
+        ? `${runtime.connection_name || "Environment"} · ${runtime.provider === "anthropic" ? "Anthropic Messages API" : "OpenAI-compatible"}`
+        : "Not connected",
+      tone: providerConnected ? "var(--tone-blue-bright)" : "var(--tone-amber-strong)",
+    },
+    {
+      label: "Default model",
+      value: runtime.model || "not set",
+      tone: runtime.model ? "var(--tone-iris)" : "var(--tone-amber-strong)",
+    },
+    {
+      label: "Provider ready",
+      value: runtime.llm_configured ? "yes" : "no",
+      tone: runtime.llm_configured ? "var(--tone-green-strong)" : "var(--tone-red-strong)",
+    },
+    { label: "Prompt template", value: runtime.prompt_version, tone: "var(--tone-teal)" },
+    { label: "Policy version", value: policy_version, tone: "var(--accent)" },
+    { label: "Tools registered", value: `${runtime.tools.length}`, tone: "var(--tone-sky)" },
+    { label: "Memory scopes", value: runtime.memory_scopes.join(", "), tone: "var(--text-secondary)" },
+    {
+      label: "Service",
+      value: cfg
+        ? `v${cfg.service.version} · ${cfg.service.app_env} · uptime ${fmtDuration(cfg.service.uptime_seconds * 1000)}`
+        : "not loaded",
+      tone: cfg ? "var(--copper-text)" : "var(--text-muted)",
+    },
+    {
+      label: "Worker",
+      value: cfg
+        ? cfg.worker.enabled
+          ? `running · tick ${cfg.worker.interval_seconds}s · probe every ${Math.round(cfg.worker.provider_probe_interval_seconds / 60)}m`
+          : "disabled"
+        : "not loaded",
+      tone: cfg
+        ? cfg.worker.enabled
+          ? "var(--tone-green-strong)"
+          : "var(--tone-amber-strong)"
+        : "var(--text-muted)",
+    },
   ];
 
   return (
@@ -38,17 +78,28 @@ export function AuditPage() {
       <PageHeader
         icon={<ScrollText size={19} />}
         title="Audit & Debug"
-        subtitle="Every control-plane, provider and operator mutation records actor, target, reason and before/after snapshots with secrets redacted. The debug panel shows the runtime identity and wiring evidence operators usually need when investigating a run."
-        badge={<Badge tone="#60a5fa">{overview.agents.length} agents · {runtime.providers_count} providers</Badge>}
+        subtitle="The debug panel shows the runtime identity and wiring evidence operators usually need when investigating a run."
+        badge={
+          <Badge tone="var(--tone-blue-bright)">
+            {overview.agents.length} agents · {runtime.providers_count} providers
+          </Badge>
+        }
       />
 
-      <section className="hairline-panel">
-        <div className="panel-title" style={{ marginBottom: 6 }}>Runtime debug</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "4px 14px" }}>
-          {rows.map(([label, value]) => (
-            <div key={label} style={{ display: "flex", gap: 8, fontSize: 11, padding: "2px 0", borderBottom: "1px solid var(--border)" }}>
-              <span style={{ color: "var(--text-muted)", minWidth: 120 }}>{label}</span>
-              <span style={{ color: "var(--text-secondary)", wordBreak: "break-word" }}>{value}</span>
+      <section className="mb-2 border-b border-border bg-tint px-2 py-1.5 sm:mb-2.5 sm:px-3 sm:py-2">
+        <h2 className="m-0 mb-1.5 font-mono text-[15px] font-bold uppercase leading-tight tracking-wide text-[var(--tone-iris)] sm:mb-2.5 sm:text-2xl">
+          Runtime debug
+        </h2>
+        <div className="grid grid-cols-1 gap-0 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] sm:gap-x-3.5 sm:gap-y-1">
+          {rows.map(row => (
+            <div
+              key={row.label}
+              className="flex items-start justify-between gap-2 border-b border-border py-1 text-[11px] leading-snug sm:flex-wrap sm:justify-start sm:gap-2 sm:py-0.5 sm:text-base sm:leading-normal"
+            >
+              <span className="shrink-0 text-text-muted sm:min-w-[120px]">{row.label}</span>
+              <span className={`min-w-0 break-words text-right font-medium sm:text-left ${toneTextClass(row.tone)}`}>
+                {row.value}
+              </span>
             </div>
           ))}
         </div>

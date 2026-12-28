@@ -182,7 +182,7 @@ func fetchURL(_ *ToolContext, args map[string]any) (string, error) {
 	if err != nil {
 		return "", errors.New("invalid URL")
 	}
-	req.Header.Set("User-Agent", "moorctl-fetch/1.0 (+https://github.com/moorctl/moorctl)")
+	req.Header.Set("User-Agent", "moorctl-fetch/1.0 (+https://github.com/MoorCtrl/moorctrl)")
 	req.Header.Set("Accept", "text/html, text/plain, application/json, application/xml, text/xml;q=0.9")
 	resp, err := newSafeWebClient().Do(req)
 	if err != nil {
@@ -282,7 +282,7 @@ func searchWeb(_ *ToolContext, args map[string]any) (string, error) {
 	if err != nil {
 		return "", errors.New("invalid query")
 	}
-	req.Header.Set("User-Agent", "moorctl-search/1.0 (+https://github.com/moorctl/moorctl)")
+	req.Header.Set("User-Agent", "moorctl-search/1.0 (+https://github.com/MoorCtrl/moorctrl)")
 	resp, err := newSafeWebClient().Do(req)
 	if err != nil {
 		if errors.Is(err, errBlockedDestination) {

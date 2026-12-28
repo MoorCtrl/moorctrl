@@ -15,13 +15,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/config"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/store"
-	"github.com/moorctl/moorctl/internal/toolconn"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/config"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/toolconn"
 )
 
 // Version is the reported service version. Override with -ldflags "-X ...".
@@ -61,6 +61,10 @@ func (s *Server) Router() http.Handler {
 	r.HandleFunc("/api/health", s.handleHealth).Methods(http.MethodGet)
 	r.HandleFunc("/api/auth/login", s.handleLogin).Methods(http.MethodPost)
 	r.HandleFunc("/api/auth/signup", s.handleSignup).Methods(http.MethodPost)
+	r.HandleFunc("/api/auth/providers", s.handleAuthProviders).Methods(http.MethodGet)
+	r.HandleFunc("/api/auth/google", s.handleGoogleOAuthStart).Methods(http.MethodGet)
+	r.HandleFunc("/api/auth/google/callback", s.handleGoogleOAuthCallback).Methods(http.MethodGet)
+	r.HandleFunc("/api/auth/oauth/exchange", s.handleOAuthExchange).Methods(http.MethodPost)
 	// Messaging provider webhooks are authenticated by their unguessable URL
 	// token plus Standard Webhooks signatures when a signing secret is saved.
 	r.HandleFunc("/api/webhooks/photon/{token}", s.handlePhotonWebhook).Methods(http.MethodPost)
@@ -76,6 +80,7 @@ func (s *Server) Router() http.Handler {
 
 	api.HandleFunc("/auth/me", s.handleMe).Methods(http.MethodGet)
 	api.HandleFunc("/auth/logout", s.handleLogout).Methods(http.MethodPost)
+	api.HandleFunc("/auth/password", s.handleSetPassword).Methods(http.MethodPost)
 	api.HandleFunc("/auth/switch-org", s.handleSwitchOrg).Methods(http.MethodPost)
 	api.HandleFunc("/orgs", s.handleListOrgs).Methods(http.MethodGet)
 	api.HandleFunc("/orgs", s.handleCreateOrg).Methods(http.MethodPost)
@@ -162,6 +167,20 @@ func (s *Server) Router() http.Handler {
 	api.HandleFunc("/admin/agent/playbooks/{id}", s.requireMutate(s.handleUpdatePlaybook)).Methods(http.MethodPatch)
 	api.HandleFunc("/admin/agent/playbooks/{id}", s.requireMutate(s.handleDeletePlaybook)).Methods(http.MethodDelete)
 	api.HandleFunc("/admin/agent/playbooks/{id}/run", s.requireMutate(s.handleRunPlaybook)).Methods(http.MethodPost)
+
+	// Organization team directory: the signed-in operator's profile and phone
+	// number plus added teammates. Reads accept any console tab; mutations are
+	// super-admin only.
+	api.HandleFunc("/admin/agent/onboarding/team",
+		s.handleGetOnboardingTeam).Methods(http.MethodGet)
+	api.HandleFunc("/admin/agent/onboarding/team/profile",
+		s.requireMutate(s.requireSuperAdmin(s.handleSaveTeamProfile))).Methods(http.MethodPut)
+	api.HandleFunc("/admin/agent/onboarding/team/people",
+		s.requireMutate(s.requireSuperAdmin(s.handleAddTeamPerson))).Methods(http.MethodPost)
+	api.HandleFunc("/admin/agent/onboarding/team/people/{id}",
+		s.requireMutate(s.requireSuperAdmin(s.handleUpdateTeamPerson))).Methods(http.MethodPatch)
+	api.HandleFunc("/admin/agent/onboarding/team/people/{id}",
+		s.requireMutate(s.requireSuperAdmin(s.handleDeleteTeamPerson))).Methods(http.MethodDelete)
 
 	// Connected runtime tools: custom HTTP tools and remote MCP servers.
 	// Every mutation (including test calls and discovery) requires Agent
@@ -251,8 +270,8 @@ func (s *Server) middlewareAuth(next http.Handler) http.Handler {
 		}
 		orgID := claims.OrgID
 		if orgID == uuid.Nil {
-			// Tokens minted before multi-tenancy fall back to the first active
-			// organization the account belongs to.
+			// Tokens minted before multi-tenancy, or before the account joined
+			// an organization, fall back to the first active membership.
 			if orgs, oerr := s.st.ListOrgsForUser(r.Context(), claims.UserID); oerr == nil {
 				for _, m := range orgs {
 					if m.IsActive {
@@ -265,7 +284,26 @@ func (s *Server) middlewareAuth(next http.Handler) http.Handler {
 			}
 		}
 		if orgID == uuid.Nil {
-			writeErr(w, http.StatusUnauthorized, "no active organization membership")
+			// Accounts created from the passwordless sign-in screen have no
+			// organization until they create one in Get started. Their token
+			// still authenticates the few pre-organization routes (/auth/me,
+			// /orgs, /auth/password); console routes need an active membership.
+			if claims.OrgID != uuid.Nil {
+				writeErr(w, http.StatusUnauthorized, "invalid or expired session")
+				return
+			}
+			user, uerr := s.st.GetUserByID(r.Context(), claims.UserID)
+			if uerr != nil {
+				writeErr(w, http.StatusUnauthorized, "invalid or expired session")
+				return
+			}
+			eff := effectiveFor(user)
+			if !eff.IsActive {
+				writeErr(w, http.StatusUnauthorized, "account is inactive")
+				return
+			}
+			ctx := context.WithValue(r.Context(), ctxKeyAuth, &authContext{claims: claims, user: user, eff: eff, orgID: uuid.Nil, membership: nil})
+			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}
 		user, err := s.st.GetUserForOrg(r.Context(), orgID, claims.UserID)

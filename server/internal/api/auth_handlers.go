@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -87,6 +88,7 @@ type userViewPayload struct {
 	LastName           string   `json:"last_name"`
 	IsActive           bool     `json:"is_active"`
 	IsSuperAdmin       bool     `json:"is_super_admin"`
+	HasPassword        bool     `json:"has_password"`
 	ConsolePermissions []string `json:"console_permissions"`
 }
 
@@ -108,6 +110,7 @@ func userView(user *store.AdminUser, eff access.Effective) userViewPayload {
 	return userViewPayload{
 		ID: user.ID, Email: user.Email, FirstName: user.FirstName, LastName: user.LastName,
 		IsActive: user.IsActive, IsSuperAdmin: user.IsSuperAdmin,
+		HasPassword:        user.HasPassword(),
 		ConsolePermissions: append([]string{}, eff.Permissions...),
 	}
 }
@@ -121,17 +124,91 @@ func orgMembershipViews(orgs []store.OrgMembership) []orgMembershipPayload {
 }
 
 func sessionPayload(token string, expiresAt time.Time, user *store.AdminUser, eff access.Effective, membership *store.OrgMembership, orgs []store.OrgMembership) map[string]any {
+	var org any
+	if membership != nil {
+		org = orgViewPayload{ID: membership.Org.ID, Name: membership.Org.Name, Slug: membership.Org.Slug}
+	}
 	return map[string]any{
 		"token":      token,
 		"expires_at": expiresAt,
 		"user":       userView(user, eff),
-		"org":        orgViewPayload{ID: membership.Org.ID, Name: membership.Org.Name, Slug: membership.Org.Slug},
+		"org":        org,
 		"orgs":       orgMembershipViews(orgs),
 	}
 }
 
+// validLoginIdentifier accepts an email address or a username-like handle
+// (3-254 characters, no spaces) for passwordless sign-in.
+func validLoginIdentifier(identifier string) bool {
+	if len(identifier) < 3 || len(identifier) > 254 {
+		return false
+	}
+	if strings.Contains(identifier, "@") {
+		return emailPattern.MatchString(identifier)
+	}
+	for _, r := range identifier {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func personalWorkspaceName(user *store.AdminUser) string {
+	const suffix = " Workspace"
+	name := strings.TrimSpace(user.FirstName + " " + user.LastName)
+	if name == "" {
+		name = strings.TrimSpace(user.Email)
+		if at := strings.Index(name, "@"); at > 0 {
+			name = name[:at]
+		}
+	}
+	if name == "" {
+		name = "moorCtlr"
+	}
+	return truncateRunes(name, 80-len(suffix)) + suffix
+}
+
+// ensurePersonalWorkspace gives an account a personal workspace when it has no
+// active organization membership. New passwordless accounts need a workspace
+// to load the dashboard before they create their named organization in
+// Get started, and the same fallback repairs sessions from before that change.
+func (s *Server) ensurePersonalWorkspace(ctx context.Context, user *store.AdminUser) ([]store.OrgMembership, bool, error) {
+	userID, err := uuid.Parse(user.ID)
+	if err != nil {
+		return nil, false, err
+	}
+	orgs, err := s.st.ListOrgsForUser(ctx, userID)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, m := range orgs {
+		if m.IsActive {
+			return orgs, false, nil
+		}
+	}
+	org, err := s.st.CreateOrganizationWithOwner(ctx, personalWorkspaceName(user), userID)
+	if err != nil {
+		return nil, false, err
+	}
+	orgID, err := uuid.Parse(org.ID)
+	if err != nil {
+		return nil, false, err
+	}
+	s.rec.Audit(store.WithOrg(ctx, orgID), userID, user.Email, "org.create", "organization", org.ID, nil,
+		map[string]any{"name": org.Name, "slug": org.Slug, "via": "passwordless"}, "", "")
+	orgs, err = s.st.ListOrgsForUser(ctx, userID)
+	if err != nil {
+		return nil, false, err
+	}
+	return orgs, true, nil
+}
+
 // handleLogin authenticates a global account and issues a session for one of
 // its organizations (the requested org_id, or the first active membership).
+// Accounts without a password can sign in with just their email or username.
+// An unknown identifier creates a passwordless account with a personal
+// workspace; the operator then creates their named organization in Get started.
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)
 	if !s.loginLimiter.allow(ip) {
@@ -150,17 +227,59 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	if email == "" || req.Password == "" {
-		writeErr(w, http.StatusBadRequest, "email and password are required")
+	identifier := strings.ToLower(strings.TrimSpace(req.Email))
+	if identifier == "" {
+		writeErr(w, http.StatusBadRequest, "email or username is required")
 		return
 	}
-	user, err := s.st.GetUserByEmail(r.Context(), email)
-	if err != nil || !user.IsActive || !auth.CheckPassword(user.PasswordHash, req.Password) {
+	password := req.Password
+	newAccount := false
+	user, err := s.st.GetUserByEmail(r.Context(), identifier)
+	if errors.Is(err, store.ErrNotFound) {
+		if password != "" {
+			s.loginLimiter.fail(ip)
+			writeErr(w, http.StatusUnauthorized, "No account found. Leave the password blank to continue.")
+			return
+		}
+		if !validLoginIdentifier(identifier) {
+			writeErr(w, http.StatusBadRequest, "enter a valid email or username (3-254 characters, no spaces)")
+			return
+		}
+		created, cerr := s.st.CreateUserAccount(r.Context(), identifier, "", "", "")
+		if cerr != nil {
+			if errors.Is(cerr, store.ErrEmailExists) {
+				user, err = s.st.GetUserByEmail(r.Context(), identifier)
+				if err != nil {
+					writeCPError(w, err)
+					return
+				}
+			} else {
+				writeCPError(w, cerr)
+				return
+			}
+		} else {
+			user = created
+			newAccount = true
+		}
+	} else if err != nil {
+		writeCPError(w, err)
+		return
+	}
+	if !user.IsActive {
 		s.loginLimiter.fail(ip)
-		// Deliberately identical response for unknown email, inactive account
-		// and wrong password so accounts cannot be enumerated.
 		writeErr(w, http.StatusUnauthorized, "invalid email or password")
+		return
+	}
+	if password != "" {
+		if !user.HasPassword() || !auth.CheckPassword(user.PasswordHash, password) {
+			s.loginLimiter.fail(ip)
+			// Deliberately identical response for inactive account and wrong
+			// password so accounts cannot be enumerated.
+			writeErr(w, http.StatusUnauthorized, "invalid email or password")
+			return
+		}
+	} else if user.HasPassword() {
+		writeErr(w, http.StatusUnauthorized, "password is required for this account")
 		return
 	}
 	userID, err := uuid.Parse(user.ID)
@@ -173,8 +292,8 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeCPError(w, err)
 		return
 	}
-	var membership *store.OrgMembership
 	requestedOrg := strings.TrimSpace(req.OrgID)
+	var membership *store.OrgMembership
 	for i := range orgs {
 		m := &orgs[i]
 		if !m.IsActive {
@@ -186,24 +305,45 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		membership = m
 		break
 	}
+	if membership == nil && requestedOrg != "" {
+		writeErr(w, http.StatusForbidden, "you are not an active member of that organization")
+		return
+	}
 	if membership == nil {
-		if requestedOrg != "" {
-			writeErr(w, http.StatusForbidden, "you are not an active member of that organization")
+		var provisioned bool
+		orgs, provisioned, err = s.ensurePersonalWorkspace(r.Context(), user)
+		if err != nil {
+			writeCPError(w, err)
 			return
 		}
-		s.loginLimiter.fail(ip)
-		writeErr(w, http.StatusUnauthorized, "account has no active organization membership")
+		newAccount = newAccount || provisioned
+		for i := range orgs {
+			if orgs[i].IsActive {
+				membership = &orgs[i]
+				break
+			}
+		}
+	}
+	if membership == nil {
+		writeErr(w, http.StatusInternalServerError, "could not prepare a workspace for this account")
 		return
 	}
-	orgID, err := uuid.Parse(membership.Org.ID)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "organization record is invalid")
-		return
-	}
-	account, err := s.st.GetUserForOrg(r.Context(), orgID, userID)
-	if err != nil || !account.IsActive {
-		writeErr(w, http.StatusUnauthorized, "account is inactive")
-		return
+	var account *store.AdminUser
+	var orgID uuid.UUID
+	if membership != nil {
+		parsed, perr := uuid.Parse(membership.Org.ID)
+		if perr != nil {
+			writeErr(w, http.StatusInternalServerError, "organization record is invalid")
+			return
+		}
+		orgID = parsed
+		account, err = s.st.GetUserForOrg(r.Context(), orgID, userID)
+		if err != nil || !account.IsActive {
+			writeErr(w, http.StatusUnauthorized, "account is inactive")
+			return
+		}
+	} else {
+		account = user
 	}
 	token, expiresAt, err := s.tokens.Generate(userID, account.Email, orgID)
 	if err != nil {
@@ -211,7 +351,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.loginLimiter.reset(ip)
-	writeOK(w, sessionPayload(token, expiresAt, account, effectiveFor(account), membership, orgs))
+	payload := sessionPayload(token, expiresAt, account, effectiveFor(account), membership, orgs)
+	if newAccount {
+		payload["new_account"] = true
+	}
+	writeOK(w, payload)
 }
 
 // handleSignup creates a global account and a brand-new organization owned by
@@ -313,9 +457,40 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		writeCPError(w, err)
 		return
 	}
+	viewUser, viewEff := actx.user, actx.eff
+	if actx.membership == nil {
+		var provisioned bool
+		orgs, provisioned, err = s.ensurePersonalWorkspace(r.Context(), actx.user)
+		if err != nil {
+			writeCPError(w, err)
+			return
+		}
+		if provisioned {
+			for _, m := range orgs {
+				if !m.IsActive {
+					continue
+				}
+				if account, aerr := s.st.GetUserForOrg(r.Context(), mustUUID(m.Org.ID), actx.claims.UserID); aerr == nil {
+					viewUser, viewEff = account, effectiveFor(account)
+				}
+				break
+			}
+		}
+	}
+	var org any
+	if actx.membership != nil {
+		org = orgViewPayload{ID: actx.membership.Org.ID, Name: actx.membership.Org.Name, Slug: actx.membership.Org.Slug}
+	} else {
+		for i := range orgs {
+			if orgs[i].IsActive {
+				org = orgViewPayload{ID: orgs[i].Org.ID, Name: orgs[i].Org.Name, Slug: orgs[i].Org.Slug}
+				break
+			}
+		}
+	}
 	writeOK(w, map[string]any{
-		"user": userView(actx.user, actx.eff),
-		"org":  orgViewPayload{ID: actx.membership.Org.ID, Name: actx.membership.Org.Name, Slug: actx.membership.Org.Slug},
+		"user": userView(viewUser, viewEff),
+		"org":  org,
 		"orgs": orgMembershipViews(orgs),
 	})
 }
@@ -370,9 +545,13 @@ func (s *Server) handleListOrgs(w http.ResponseWriter, r *http.Request) {
 		writeCPError(w, err)
 		return
 	}
+	currentID := ""
+	if actx.orgID != uuid.Nil {
+		currentID = actx.orgID.String()
+	}
 	writeOK(w, map[string]any{
 		"orgs":       orgMembershipViews(orgs),
-		"current_id": actx.orgID.String(),
+		"current_id": currentID,
 	})
 }
 
@@ -430,6 +609,10 @@ func (s *Server) handleUpdateOrg(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
+	if actx.membership == nil {
+		writeErr(w, http.StatusForbidden, "create an organization first")
+		return
+	}
 	id, ok := cpPathUUID(w, r, "id")
 	if !ok {
 		return
@@ -460,6 +643,51 @@ func (s *Server) handleUpdateOrg(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cpAudit(r, actx.claims, "org.update", "organization", actx.orgID.String(), before, map[string]any{"name": name}, "")
 	writeOK(w, map[string]any{"org": orgViewPayload{ID: actx.orgID.String(), Name: name, Slug: actx.membership.Org.Slug}})
+}
+
+// handleSetPassword sets or replaces the signed-in account's password. It is
+// used by the prompt shown after an operator creates their first organization
+// from a passwordless sign-in.
+func (s *Server) handleSetPassword(w http.ResponseWriter, r *http.Request) {
+	actx := authFrom(r.Context())
+	if actx == nil || actx.user == nil {
+		writeErr(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	var req struct {
+		Password        string `json:"password"`
+		CurrentPassword string `json:"current_password"`
+	}
+	if !decodeCPJSON(w, r, &req, 4<<10) {
+		return
+	}
+	if actx.user.HasPassword() && !auth.CheckPassword(actx.user.PasswordHash, req.CurrentPassword) {
+		writeErr(w, http.StatusUnauthorized, "current password is incorrect")
+		return
+	}
+	if err := validatePassword(req.Password); err != nil {
+		writeCPError(w, err)
+		return
+	}
+	hash, err := auth.HashPassword(req.Password)
+	if err != nil {
+		writeCPError(w, err)
+		return
+	}
+	if err := s.st.UpdateUserPassword(r.Context(), actx.claims.UserID, hash); err != nil {
+		writeCPError(w, err)
+		return
+	}
+	updated, err := s.st.GetUserByID(r.Context(), actx.claims.UserID)
+	if err != nil {
+		writeCPError(w, err)
+		return
+	}
+	if actx.membership != nil {
+		s.cpAudit(r, actx.claims, "operator.password.set", "admin_user", updated.ID, nil,
+			map[string]any{"has_password": true}, "")
+	}
+	writeOK(w, map[string]any{"ok": true, "user": userView(updated, actx.eff)})
 }
 
 // handleLogout is a no-op for stateless JWTs; the client discards its token.

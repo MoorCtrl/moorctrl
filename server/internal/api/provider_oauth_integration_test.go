@@ -8,15 +8,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/api"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/config"
-	"github.com/moorctl/moorctl/internal/messaging"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/store"
-	"github.com/moorctl/moorctl/internal/toolconn"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/api"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/config"
+	"github.com/MoorCtrl/moorctrl/internal/messaging"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/toolconn"
 )
 
 func newTestRuntimeServer(t *testing.T, e *testEnv, cfg *config.Config) *httptest.Server {

@@ -24,5 +24,5 @@ export function kindLabel(kind: string): string {
 }
 
 export function healthTone(status: string): string {
-  return status === "healthy" ? "#4ade80" : status === "unhealthy" ? "#f87171" : "#94a3b8";
+  return status === "healthy" ? "var(--tone-green-strong)" : status === "unhealthy" ? "var(--tone-red-strong)" : "var(--tone-slate)";
 }

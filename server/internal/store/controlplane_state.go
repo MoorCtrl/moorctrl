@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
 )
 
 // CPDB is the subset of *sql.DB / *sql.Tx used by control-plane loaders so the

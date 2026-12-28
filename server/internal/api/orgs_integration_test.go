@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/worker"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/worker"
 )
 
 func TestOrganizationsSignupIsolationAndMembers(t *testing.T) {

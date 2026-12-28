@@ -8,7 +8,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { RunConsole } from "@/components/RunConsole";
 import { Empty, Panel, Status, extractErr, fmtCost, fmtDate, fmtDuration } from "@/components/ui";
 import { Badge } from "@/components/control-plane/shared";
+import { DataTable, TableRow, Td, Th } from "@/components/console/Table";
 import { Play } from "lucide-react";
+
+const LINK_CLS =
+  "soft-link inline-flex items-center gap-[3px] text-xs font-medium text-accent no-underline hover:underline sm:text-base";
 
 export function RunPage() {
   const { overview } = useConsole();
@@ -37,13 +41,20 @@ export function RunPage() {
     return () => clearInterval(id);
   }, [loadTraces]);
 
+  const activeCount = overview.agents.filter(a => a.status === "active").length;
+  const providersCount = overview.runtime.providers_count;
+
   return (
     <div>
       <PageHeader
         icon={<Play size={19} />}
         title="Run Console"
         subtitle="Invoke an active agent through the built-in runtime with a selected provider connection and model. Runs are authorized again on every execution, tools are filtered by effective permissions, and every run is recorded as a durable trace."
-        badge={<Badge tone="#60a5fa">{overview.agents.filter(a => a.status === "active").length} active agents · {overview.runtime.providers_count} provider connection{overview.runtime.providers_count === 1 ? "" : "s"}</Badge>}
+        badge={
+          <Badge tone="var(--tone-blue-bright)">
+            {activeCount} active agents · {providersCount} provider connection{providersCount === 1 ? "" : "s"}
+          </Badge>
+        }
         onRefresh={() => loadTraces(true)}
         refreshing={refreshing}
       />
@@ -53,35 +64,92 @@ export function RunPage() {
       <Panel
         title="Recent runs"
         subtitle="Root traces created by runs, newest first. Open one in Execution Traces to inspect its workflow path and spans."
-        right={<Link href="/traces" className="soft-link">Execution Traces →</Link>}
+        right={
+          <Link href="/traces" className={LINK_CLS}>
+            Execution Traces →
+          </Link>
+        }
       >
-        {error && <div style={{ color: "#fca5a5", fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        {loading ? <Empty>Loading recent runs…</Empty> : traces.length === 0 ? <Empty>No runs recorded yet. Use the run console above to invoke an agent.</Empty> : (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
-              <thead><tr style={{ textAlign: "left", color: "var(--text-muted)" }}>
-                <th style={th}>Trace</th><th style={th}>Agent</th><th style={th}>Provider / model</th><th style={th}>Status</th>
-                <th style={th}>Duration</th><th style={th}>Tokens</th><th style={th}>Est. cost</th><th style={th}>Started</th>
-              </tr></thead>
-              <tbody>{traces.map(t => (
-                <tr key={t.trace_id} style={{ borderTop: "1px solid var(--border)" }}>
-                  <td style={td}><Link href={`/traces?trace=${encodeURIComponent(t.trace_id)}`} className="soft-link" style={{ fontFamily: "var(--font-mono)" }}>{t.trace_id.slice(0, 10)}…</Link></td>
-                  <td style={td}>{t.agent_name || "—"}{t.team_name ? ` · ${t.team_name}` : ""}</td>
-                  <td style={{ ...td, fontFamily: "var(--font-mono)", fontSize: 10 }}>{t.model || "unknown"}</td>
-                  <td style={td}><Status value={t.status} /></td>
-                  <td style={td}>{fmtDuration(t.duration_ms)}</td>
-                  <td style={td}>{t.total_tokens}</td>
-                  <td style={td}>{fmtCost(t.total_cost_usd)}</td>
-                  <td style={{ ...td, whiteSpace: "nowrap" }}>{fmtDate(t.started_at)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
+        {error && <div className="mb-2 text-xs leading-snug text-[var(--tone-error)] sm:text-base">{error}</div>}
+        {loading ? (
+          <Empty>Loading recent runs…</Empty>
+        ) : traces.length === 0 ? (
+          <Empty>No runs recorded yet. Use the run console above to invoke an agent.</Empty>
+        ) : (
+          <>
+            <div className="grid gap-1.5 md:hidden">
+              {traces.map(t => (
+                <div key={t.trace_id} className="border border-border bg-[var(--tint-neutral)] px-2 py-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/traces?trace=${encodeURIComponent(t.trace_id)}`}
+                      className={`${LINK_CLS} min-w-0 truncate font-mono`}
+                    >
+                      {t.trace_id.slice(0, 10)}…
+                    </Link>
+                    <Status value={t.status} />
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 font-mono leading-snug text-text-muted">
+                    <span className="shrink-0 text-xs font-semibold text-text-primary">
+                      {fmtDuration(t.duration_ms)}
+                    </span>
+                    <span className="min-w-0 truncate text-[10px]">
+                      {t.total_tokens} tok · {fmtCost(t.total_cost_usd)}
+                    </span>
+                    <span className="ml-auto shrink-0 whitespace-nowrap text-[9px]">{fmtDate(t.started_at)}</span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] leading-snug text-text-secondary">
+                    {t.agent_name || "—"}
+                    {t.team_name ? ` · ${t.team_name}` : ""}
+                    <span className="font-mono text-[10px] text-text-muted"> · {t.model || "unknown"}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <DataTable
+                head={
+                  <>
+                    <Th>Trace</Th>
+                    <Th>Agent</Th>
+                    <Th>Provider / model</Th>
+                    <Th>Status</Th>
+                    <Th>Duration</Th>
+                    <Th>Tokens</Th>
+                    <Th>Est. cost</Th>
+                    <Th>Started</Th>
+                  </>
+                }
+              >
+                {traces.map(t => (
+                  <TableRow key={t.trace_id}>
+                    <Td>
+                      <Link
+                        href={`/traces?trace=${encodeURIComponent(t.trace_id)}`}
+                        className={`${LINK_CLS} font-mono`}
+                      >
+                        {t.trace_id.slice(0, 10)}…
+                      </Link>
+                    </Td>
+                    <Td>
+                      {t.agent_name || "—"}
+                      {t.team_name ? ` · ${t.team_name}` : ""}
+                    </Td>
+                    <Td className="font-mono text-sm sm:text-base">{t.model || "unknown"}</Td>
+                    <Td>
+                      <Status value={t.status} />
+                    </Td>
+                    <Td>{fmtDuration(t.duration_ms)}</Td>
+                    <Td>{t.total_tokens}</Td>
+                    <Td>{fmtCost(t.total_cost_usd)}</Td>
+                    <Td className="whitespace-nowrap">{fmtDate(t.started_at)}</Td>
+                  </TableRow>
+                ))}
+              </DataTable>
+            </div>
+          </>
         )}
       </Panel>
     </div>
   );
 }
-
-const th: React.CSSProperties = { padding: "4px 6px", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap", fontWeight: 600 };
-const td: React.CSSProperties = { padding: "4px 6px", verticalAlign: "top" };

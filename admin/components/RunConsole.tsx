@@ -1,17 +1,48 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   adminAPI, EnvFallbackInfo, ProviderConnection, RunAgentResult,
 } from "@/lib/api";
 import { useConsole } from "@/contexts/ConsoleContext";
-import { Panel, extractErr, fmtCost, fmtDuration } from "@/components/ui";
+import { Panel, extractErr } from "@/components/ui";
 import {
-  Badge, Btn, Field, FormGrid, InlineNote, Notice, Select, TextArea, TextInput, Toolbar,
-  autonomyLabel, autonomyTone, statusTone,
+  Badge, Btn, InlineNote, Notice, Select, TextArea, TextInput, Toolbar,
+  autonomyLabel,
 } from "@/components/control-plane/shared";
+import { RunResultCard } from "@/components/console/RunResultCard";
 import { Play } from "lucide-react";
+
+const COMPACT_INPUT = "max-sm:py-1 max-sm:text-xs";
+
+function RunField({
+  label,
+  hint,
+  required,
+  className,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`grid min-w-0 content-start gap-1 sm:text-base ${className || ""}`}>
+      <span className="font-mono text-[10px] font-medium uppercase leading-tight tracking-wide text-text-muted sm:text-base sm:leading-relaxed sm:tracking-[0.06em]">
+        {label}
+        {required && <span className="text-[var(--tone-orange)]"> *</span>}
+      </span>
+      {children}
+      {hint && (
+        <span className="hidden text-xs leading-snug text-text-secondary sm:block sm:text-base sm:leading-normal">
+          {hint}
+        </span>
+      )}
+    </label>
+  );
+}
 
 export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgentResult) => void }) {
   const { overview, reload, notify } = useConsole();
@@ -120,24 +151,24 @@ export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgen
       subtitle="Invoke an active agent through the built-in runtime. The control plane authorizes the run first and only exposes tools the agent's effective permissions allow."
       right={
         <Toolbar>
-          <Badge tone="#60a5fa">{runtime.name}</Badge>
+          <Badge tone="var(--tone-blue-bright)">{runtime.name}</Badge>
           {runtime.providers_count === 0 && !runtime.llm_configured
             ? <Badge>no provider connected</Badge>
-            : <Badge>{runtime.connection_name || "Environment"} · {runtime.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"}</Badge>}
-          {runtime.model && <Badge>{runtime.model}</Badge>}
-          <Badge tone={runtime.llm_configured ? "#4ade80" : "#fbbf24"}>
+            : <Badge wrap>{runtime.connection_name || "Environment"} · {runtime.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"}</Badge>}
+          {runtime.model && <Badge wrap>{runtime.model}</Badge>}
+          <Badge wrap tone={runtime.llm_configured ? "var(--tone-green-strong)" : "var(--tone-amber-strong)"}>
             {runtime.llm_configured ? "default provider ready" : "default provider incomplete"}
           </Badge>
         </Toolbar>
       }
     >
       {!operator.can_mutate && (
-        <div style={{ marginBottom: 10 }}>
+        <div className="mb-2 sm:mb-2.5">
           <Notice tone="info">Running agents requires the Agent Operations console permission. You can still inspect telemetry, traces and memory.</Notice>
         </div>
       )}
       {providersLoaded && !providerUsable && (
-        <div style={{ marginBottom: 10 }}>
+        <div className="mb-2 sm:mb-2.5">
           <Notice tone="warning">
             {providers.length === 0
               ? <>No model provider is configured. Use <strong>Connect a model</strong> on the Command Centre (OpenAI, Anthropic, Gemini, OpenRouter, Ollama, vLLM, or any OpenAI-compatible endpoint), or set <code>MOORCTL_LLM_API_KEY</code> on the server.</>
@@ -146,29 +177,37 @@ export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgen
         </div>
       )}
       {providersLoaded && providers.length === 0 && envFallback?.configured && (
-        <div style={{ marginBottom: 10 }}>
+        <div className="mb-2 sm:mb-2.5">
           <Notice tone="info">
             Using the environment fallback provider ({envFallback.kind} · {envFallback.model || "no model"}). Use <strong>Connect a model</strong> on the Command Centre to choose providers and models here.
           </Notice>
         </div>
       )}
 
-      <FormGrid cols={3}>
-        <Field label="Agent" hint={activeAgents.length === 0 ? "No active agents yet. Activate one in AI Agents." : "Only active agents with a satisfied skill can run."}>
-          <Select value={runAgentID} onChange={e => setRunAgentID(e.target.value)} disabled={!operator.can_mutate || activeAgents.length === 0}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <RunField
+          className="col-span-2 sm:col-span-1"
+          label="Agent"
+          hint={activeAgents.length === 0 ? "No active agents yet. Activate one in AI Agents." : "Only active agents with a satisfied skill can run."}
+        >
+          <Select value={runAgentID} onChange={e => setRunAgentID(e.target.value)} disabled={!operator.can_mutate || activeAgents.length === 0} className={COMPACT_INPUT}>
             {activeAgents.length === 0 && <option value="">No active agents</option>}
             {activeAgents.map(a => (
               <option key={a.id} value={a.id}>{a.name} · {autonomyLabel(a.autonomy)}</option>
             ))}
           </Select>
-        </Field>
-        <Field label="Provider" hint={providers.length === 0 ? "Environment fallback configured on the server." : "Manage connections in Model Providers."}>
+        </RunField>
+        <RunField
+          className="col-span-2 sm:col-span-1"
+          label="Provider"
+          hint={providers.length === 0 ? "Environment fallback configured on the server." : "Manage connections in Model Providers."}
+        >
           {providers.length === 0 ? (
-            <Select value="" disabled>
+            <Select value="" disabled className={COMPACT_INPUT}>
               <option value="">{envFallback?.configured ? `Environment · ${envFallback.kind}` : "No provider configured"}</option>
             </Select>
           ) : (
-            <Select value={runConnectionID} onChange={e => selectRunConnection(e.target.value)} disabled={!operator.can_mutate}>
+            <Select value={runConnectionID} onChange={e => selectRunConnection(e.target.value)} disabled={!operator.can_mutate} className={COMPACT_INPUT}>
               {providers.map(p => (
                 <option key={p.id} value={p.id}>
                   {p.name}{p.is_default ? " · default" : ""} · {p.kind === "anthropic" ? "Anthropic" : "OpenAI-compatible"}
@@ -176,33 +215,38 @@ export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgen
               ))}
             </Select>
           )}
-        </Field>
-        <Field label="Model" hint={selectedConnection ? "Pick a saved model or type any model id the connection supports." : "Model used for this run."}>
+        </RunField>
+        <RunField
+          className="col-span-2 sm:col-span-1"
+          label="Model"
+          hint={selectedConnection ? "Pick a saved model or type any model id the connection supports." : "Model used for this run."}
+        >
           <TextInput
             list="run-model-options" value={runModel}
             onChange={e => setRunModel(e.target.value)}
             placeholder={modelPlaceholder} disabled={!operator.can_mutate}
+            className={COMPACT_INPUT}
           />
           <datalist id="run-model-options">
             {runModelOptions.map(m => <option key={m} value={m} />)}
           </datalist>
-        </Field>
-        <Field label="Team context" hint="Optional. Applies the team's ceiling and stricter guardrails.">
-          <Select value={runTeamID} onChange={e => setRunTeamID(e.target.value)} disabled={!operator.can_mutate || activeTeams.length === 0}>
+        </RunField>
+        <RunField label="Team context" hint="Optional. Applies the team's ceiling and stricter guardrails.">
+          <Select value={runTeamID} onChange={e => setRunTeamID(e.target.value)} disabled={!operator.can_mutate || activeTeams.length === 0} className={COMPACT_INPUT}>
             <option value="">No team (agent permissions only)</option>
             {activeTeams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
-        </Field>
-        <Field label="Session" hint="Conversation history and facts are scoped per agent + session.">
-          <TextInput value={runSession} maxLength={80} onChange={e => setRunSession(e.target.value)} placeholder="console" disabled={!operator.can_mutate} />
-        </Field>
-      </FormGrid>
+        </RunField>
+        <RunField label="Session" hint="Conversation history and facts are scoped per agent + session.">
+          <TextInput value={runSession} maxLength={80} onChange={e => setRunSession(e.target.value)} placeholder="console" disabled={!operator.can_mutate} className={COMPACT_INPUT} />
+        </RunField>
+      </div>
       {selectedConnection && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 8, fontSize: 10, color: "var(--text-muted)" }}>
-          <Badge tone={selectedConnection.kind === "anthropic" ? "#c084fc" : "#94a3b8"}>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] leading-snug text-text-muted sm:mt-2 sm:gap-1.5 sm:text-base sm:leading-relaxed">
+          <Badge tone={selectedConnection.kind === "anthropic" ? "#c084fc" : "var(--tone-slate)"}>
             {selectedConnection.kind === "anthropic" ? "Anthropic Messages API" : "OpenAI-compatible"}
           </Badge>
-          <span style={{ fontFamily: "var(--font-mono)" }}>{selectedConnection.base_url}</span>
+          <span className="break-all font-mono text-[10px] sm:text-base">{selectedConnection.base_url}</span>
           <span>·</span>
           <span>{selectedConnection.has_api_key ? `API key saved (${selectedConnection.api_key_hint})` : "no API key (keyless endpoint)"}</span>
           <span>·</span>
@@ -210,19 +254,19 @@ export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgen
         </div>
       )}
 
-      <div style={{ marginTop: 8 }}>
-        <Field label="Prompt" required>
+      <div className="mt-1.5 sm:mt-2">
+        <RunField label="Prompt" required>
           <TextArea value={runPrompt} rows={3} maxLength={8000} onChange={e => setRunPrompt(e.target.value)}
             placeholder="e.g. Remember that my preferred currency is EUR, then confirm what you stored."
-            disabled={!operator.can_mutate || runBusy} />
-        </Field>
+            disabled={!operator.can_mutate || runBusy} className={COMPACT_INPUT} />
+        </RunField>
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-        <Btn variant="primary" onClick={() => void runAgent()} disabled={!operator.can_mutate || runBusy || !runAgentID || !providerUsable}>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <Btn variant="primary" onClick={() => void runAgent()} disabled={!operator.can_mutate || runBusy || !runAgentID || !providerUsable} className="max-sm:px-3">
           <Play size={12} /> {runBusy ? "Running…" : "Run agent"}
         </Btn>
         {runAgentID && selectedRunAgent && (
-          <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
+          <span className="break-words text-[10px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
             {selectedRunAgent.effective_permissions.length} effective permissions · skills: {selectedRunAgent.effective_skills.join(", ") || "none"}
           </span>
         )}
@@ -231,51 +275,11 @@ export function RunConsole({ onRunComplete }: { onRunComplete?: (result: RunAgen
         </InlineNote>
       </div>
       {runError && (
-        <div style={{ marginTop: 8, border: "1px solid #f8717155", borderLeft: "2px solid #f87171", borderRadius: 0, padding: "6px 8px", color: "#fca5a5", fontSize: 11.5, background: "var(--tint-neutral)", whiteSpace: "pre-wrap", lineHeight: 1.45 }}>
-          {runError}
+        <div className="mt-2">
+          <Notice tone="error">{runError}</Notice>
         </div>
       )}
-      {runResult && (
-        <div style={{ marginTop: 8, border: "1px solid var(--border)", borderLeft: "2px solid var(--accent)", borderRadius: 0, padding: "8px 10px", background: "var(--tint-neutral)" }}>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-            <Badge tone={statusTone("active")}>{runResult.status}</Badge>
-            <Badge>{runResult.model}</Badge>
-            <Badge tone="#60a5fa">{runResult.connection_name || "Environment"} · {runResult.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"}</Badge>
-            {runResult.team_name && <Badge tone="#c084fc">team · {runResult.team_name}</Badge>}
-            <Badge tone={autonomyTone(runResult.autonomy)}>{autonomyLabel(runResult.autonomy)}</Badge>
-            {runResult.approval_required && <Badge tone="#fbbf24">human approval required for external actions</Badge>}
-            <Link href={`/traces?trace=${encodeURIComponent(runResult.trace_id)}`} className="soft-link" style={{ fontFamily: "var(--font-mono)" }}>
-              trace {runResult.trace_id.slice(0, 8)}… →
-            </Link>
-          </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 10, color: "var(--text-muted)", marginBottom: 8 }}>
-            <span>steps: {runResult.iterations}</span>
-            <span>tokens: {runResult.tokens_in} in / {runResult.tokens_out} out</span>
-            <span>est. cost: {fmtCost(runResult.cost_usd)}</span>
-            <span>duration: {fmtDuration(runResult.duration_ms)}</span>
-            <span>session: {runResult.session_id}</span>
-          </div>
-          <div style={{ fontSize: 12.5, lineHeight: 1.6, color: "var(--text-primary)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-            {runResult.response}
-          </div>
-          {runResult.tool_calls.length > 0 && (
-            <div style={{ marginTop: 8, borderTop: "1px solid var(--border)", paddingTop: 6 }}>
-              <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--text-muted)", marginBottom: 5 }}>Tool calls</div>
-              <div style={{ display: "grid", gap: 5 }}>
-                {runResult.tool_calls.map((tc, i) => (
-                  <div key={i} style={{ fontSize: 11, lineHeight: 1.5 }}>
-                    <span style={{ color: tc.ok ? "#4ade80" : "#f87171" }}>{tc.ok ? "✓" : "✕"}</span>{" "}
-                    <strong style={{ fontFamily: "var(--font-mono)" }}>{tc.name}</strong>
-                    <span style={{ color: "var(--text-muted)" }}> ({fmtDuration(tc.duration_ms)})</span>{" "}
-                    <span style={{ color: "var(--text-secondary)", fontFamily: "var(--font-mono)", fontSize: 10 }}>{tc.arguments}</span>
-                    <div style={{ color: tc.ok ? "var(--text-secondary)" : "#fca5a5", marginLeft: 14, whiteSpace: "pre-wrap" }}>{tc.result_preview}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {runResult && <RunResultCard result={runResult} />}
     </Panel>
   );
 }

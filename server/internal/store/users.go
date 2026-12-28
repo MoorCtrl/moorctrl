@@ -29,6 +29,13 @@ type AdminUser struct {
 	UpdatedAt          time.Time `json:"updated_at"`
 }
 
+// HasPassword reports whether the account has a password set. Passwordless
+// accounts created from the sign-in screen store an empty hash until the owner
+// sets one after creating an organization.
+func (u *AdminUser) HasPassword() bool {
+	return strings.TrimSpace(u.PasswordHash) != ""
+}
+
 func scanAdminUser(row interface{ Scan(dest ...any) error }) (*AdminUser, error) {
 	var u AdminUser
 	var permsRaw []byte

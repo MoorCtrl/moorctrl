@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminAPI, Conversation, Message } from "@/lib/api";
 import { useConsole } from "@/contexts/ConsoleContext";
 import { PageHeader } from "@/components/PageHeader";
-import { Empty, Panel, extractErr, fmtDate } from "@/components/ui";
+import { Empty, extractErr, fmtDate } from "@/components/ui";
 import { Badge, Btn, InlineNote } from "@/components/control-plane/shared";
 import { MessageSquare, Pause, Play, RefreshCw, Send } from "lucide-react";
 
@@ -31,6 +31,10 @@ function platformLabel(platform: string): string {
   }
 }
 
+function platformTone(platform: string): string {
+  return platform === "imessage" ? "#60a5fa" : "#94a3b8";
+}
+
 function shortTime(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -41,6 +45,10 @@ function shortTime(iso: string | null): string {
     ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
+
+const SECTION_CLS = "min-w-0 border-b border-border bg-tint px-2 py-1.5 sm:px-2.5 sm:py-2";
+const PANEL_TITLE_CLS = "m-0 font-mono text-[11px] font-semibold uppercase leading-normal tracking-wider text-text-secondary sm:text-base sm:tracking-widest";
+const LINK_CLS = "font-medium text-accent no-underline hover:underline";
 
 export function InboxPage() {
   const { overview } = useConsole();
@@ -181,20 +189,20 @@ export function InboxPage() {
         onRefresh={refreshAll}
         refreshing={refreshing}
       />
-      {error && <div style={{ color: "#fca5a5", fontSize: 11.5, marginBottom: 8 }}>{error}</div>}
+      {error && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{error}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(230px, 300px) minmax(0, 1fr)", gap: 8, alignItems: "start" }}>
-        <section className="hairline-panel" style={{ marginBottom: 0, padding: "8px 6px" }}>
-          <div className="panel-title" style={{ padding: "0 4px 5px" }}>Threads</div>
+      <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]">
+        <section className={`${SECTION_CLS} p-1.5 sm:p-2`}>
+          <div className={`${PANEL_TITLE_CLS} px-1.5 pb-1.5 pt-1`}>Threads</div>
           {loading ? <Empty>Loading conversations…</Empty> : conversations.length === 0 ? (
-            <div style={{ padding: "0 4px" }}>
+            <div className="px-1.5">
               <Empty>No conversations yet. Inbound messages from your connected channel appear here automatically once the Photon webhook URL is configured.</Empty>
-              <div style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5 }}>
-                Add recipients in <Link href="/contacts" className="soft-link">Contacts</Link>, connect a channel in <Link href="/" className="soft-link">Command Centre → Connect SMS / iMessage</Link>, then run an agent with the <code>send_message</code> tool or reply here.
+              <div className="text-[11px] leading-snug text-text-muted sm:text-base">
+                Add recipients in <Link href="/contacts" className={LINK_CLS}>Contacts</Link>, connect a channel in <Link href="/" className={LINK_CLS}>Command Centre → Connect SMS / iMessage</Link>, then run an agent with the <code>send_message</code> tool or reply here.
               </div>
             </div>
           ) : (
-            <div style={{ display: "grid", gap: 2 }}>
+            <div className="grid gap-0.5">
               {conversations.map(c => {
                 const active = c.id === selectedID;
                 return (
@@ -202,25 +210,27 @@ export function InboxPage() {
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedID(c.id)}
-                    style={{
-                      textAlign: "left", width: "100%", cursor: "pointer", fontFamily: "inherit",
-                      border: "1px solid " + (active ? "var(--accent)" : "transparent"),
-                      borderLeft: active ? "2px solid var(--accent)" : "2px solid transparent",
-                      background: active ? "rgba(138,180,248,0.10)" : "transparent",
-                      color: "inherit", padding: "5px 6px",
-                    }}
+                    className={`w-full cursor-pointer border-0 border-l-2 px-1.5 py-1.5 text-left text-inherit transition-colors duration-150 sm:px-2 ${
+                      active
+                        ? "border-l-[var(--accent)] bg-[var(--tint-neutral-strong)]"
+                        : "border-l-transparent bg-transparent hover:bg-[var(--tint-neutral)]"
+                    }`}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "baseline" }}>
-                      <strong style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.contact_name || c.contact_phone}</strong>
-                      <span style={{ fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>{shortTime(c.last_message_at)}</span>
+                    <div className="flex items-baseline justify-between gap-1.5">
+                      <strong className="min-w-0 truncate text-xs font-semibold leading-snug text-text-primary sm:text-base">
+                        {c.contact_name || c.contact_phone}
+                      </strong>
+                      <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-text-muted sm:text-base">
+                        {shortTime(c.last_message_at)}
+                      </span>
                     </div>
-                    <div style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 2, flexWrap: "wrap" }}>
-                      <Badge tone={c.platform === "imessage" ? "#60a5fa" : "#94a3b8"}>{platformLabel(c.platform)}</Badge>
-                      <span style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{c.contact_phone}</span>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 sm:gap-1.5">
+                      <Badge tone={platformTone(c.platform)}>{platformLabel(c.platform)}</Badge>
+                      <span className="font-mono text-[10px] text-text-muted sm:text-base">{c.contact_phone}</span>
                       {c.automation_paused && <Badge tone="#fbbf24">paused</Badge>}
                       {c.status === "closed" && <Badge tone="#94a3b8">closed</Badge>}
                     </div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div className="mt-0.5 truncate text-[11px] leading-snug text-text-muted sm:text-base">
                       {c.last_message_direction === "outbound" ? "You / agent: " : ""}{c.last_message_preview || "No messages yet"}
                     </div>
                   </button>
@@ -230,30 +240,32 @@ export function InboxPage() {
           )}
         </section>
 
-        <section className="hairline-panel" style={{ marginBottom: 0, minHeight: 420 }}>
+        <section className={`${SECTION_CLS} min-h-[420px]`}>
           {!selectedID ? (
             <Empty>Select a conversation to read the thread and reply.</Empty>
           ) : !conversation ? (
             <Empty>{threadLoading ? "Loading thread…" : threadError || "Conversation not found."}</Empty>
           ) : (
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start", flexWrap: "wrap", marginBottom: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
-                    <strong style={{ fontSize: 13 }}>{conversation.contact_name || conversation.contact_phone}</strong>
-                    <Badge tone={conversation.platform === "imessage" ? "#60a5fa" : "#94a3b8"}>{platformLabel(conversation.platform)}</Badge>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--text-muted)" }}>{conversation.contact_phone}</span>
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                    <strong className="text-sm font-semibold leading-snug text-text-primary sm:text-base">
+                      {conversation.contact_name || conversation.contact_phone}
+                    </strong>
+                    <Badge tone={platformTone(conversation.platform)}>{platformLabel(conversation.platform)}</Badge>
+                    <span className="font-mono text-[10px] text-text-muted sm:text-base">{conversation.contact_phone}</span>
                     {conversation.automation_paused && <Badge tone="#fbbf24">automation paused</Badge>}
                     {conversation.status === "closed" && <Badge tone="#94a3b8">closed</Badge>}
                   </div>
-                  <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>
+                  <div className="mt-1 text-[11px] leading-snug text-text-muted sm:text-base">
                     Channel {conversation.channel_name || "not connected"}
                     {conversation.external_space_id ? ` · Photon space ${conversation.external_space_id}` : " · no Photon space yet (waiting for an inbound message)"}
-                    {" · "}<Link href="/contacts" className="soft-link">Contact record</Link>
+                    {" · "}<Link href="/contacts" className={LINK_CLS}>Contact record</Link>
                   </div>
                 </div>
                 {canMutate && (
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                  <div className="flex flex-wrap gap-1 sm:gap-1.5">
                     <Btn onClick={() => void toggleAutomation()} disabled={updating} title="Pause or resume agent automation for this thread (human takeover)">
                       {conversation.automation_paused ? <Play size={12} /> : <Pause size={12} />}
                       {updating ? "Saving…" : conversation.automation_paused ? "Resume automation" : "Pause automation"}
@@ -263,43 +275,44 @@ export function InboxPage() {
                     ) : (
                       <Btn onClick={() => void setStatus("closed")} disabled={updating}>Close thread</Btn>
                     )}
-                    <Btn onClick={() => void refreshAll()} disabled={refreshing} title="Refresh thread"><RefreshCw size={12} /></Btn>
+                    <Btn onClick={() => void refreshAll()} disabled={refreshing} title="Refresh thread" aria-label="Refresh thread"><RefreshCw size={12} /></Btn>
                   </div>
                 )}
               </div>
 
               {pendingApproval && (
-                <div style={{ marginBottom: 8, border: "1px solid var(--border)", borderLeft: "2px solid #fbbf24", background: "var(--tint-neutral)", padding: "5px 8px", fontSize: 11, color: "#fcd34d" }}>
-                  This thread has a draft waiting for human approval. <Link href="/approvals" className="soft-link">Open Approvals →</Link>
+                <div className="mb-2 border-l-2 border-l-[var(--tone-amber-strong)] bg-[var(--tint-neutral)] px-2 py-1.5 text-[11px] leading-snug text-[var(--tone-amber-strong)] sm:text-base">
+                  This thread has a draft waiting for human approval. <Link href="/approvals" className={LINK_CLS}>Open Approvals →</Link>
                 </div>
               )}
-              {threadError && <div style={{ marginBottom: 8, fontSize: 11.5, color: "#fca5a5" }}>{threadError}</div>}
+              {threadError && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{threadError}</div>}
 
-              <div style={{ display: "grid", gap: 8, marginBottom: 10, paddingBottom: 4 }}>
+              <div className="mb-3 grid gap-2">
                 {messages.length === 0 ? <Empty>No messages in this thread yet.</Empty> : messages.map(m => (
-                  <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: m.direction === "outbound" ? "flex-end" : "flex-start" }}>
-                    <div style={{
-                      maxWidth: "82%", border: "1px solid var(--border)",
-                      borderLeft: `2px solid ${m.direction === "outbound" ? "var(--accent)" : "#a78bfa"}`,
-                      background: m.direction === "outbound" ? "var(--tint-neutral-strong)" : "var(--tint-neutral)",
-                      padding: "6px 8px", fontSize: 12, whiteSpace: "pre-wrap", lineHeight: 1.45, wordBreak: "break-word",
-                    }}>
+                  <div key={m.id} className={`flex flex-col ${m.direction === "outbound" ? "items-end" : "items-start"}`}>
+                    <div
+                      className={`max-w-[85%] whitespace-pre-wrap break-words border-l-2 bg-[var(--tint-neutral)] px-2 py-1.5 text-xs leading-snug text-text-primary sm:max-w-[82%] sm:px-2.5 sm:py-2 sm:text-base sm:leading-relaxed ${
+                        m.direction === "outbound"
+                          ? "border-l-[var(--accent)] bg-[var(--tint-neutral-strong)]"
+                          : "border-l-[#a78bfa]"
+                      }`}
+                    >
                       {m.body}
                     </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2, fontSize: 9.5, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-text-muted sm:text-base">
                       <span>{m.direction === "outbound" ? (m.agent_name ? `agent · ${m.agent_name}` : "you") : "contact"}</span>
                       <Badge tone={msgTone(m.status)}>{m.status}</Badge>
                       <span>{fmtDate(m.created_at)}</span>
                       {m.direction === "outbound" && m.provider_message_id && <span>provider {m.provider_message_id}</span>}
-                      {m.trace_id && <Link href={`/traces?trace=${encodeURIComponent(m.trace_id)}`} className="soft-link" style={{ fontSize: 9.5 }}>trace</Link>}
+                      {m.trace_id && <Link href={`/traces?trace=${encodeURIComponent(m.trace_id)}`} className={LINK_CLS}>trace</Link>}
                     </div>
-                    {m.error && <div style={{ fontSize: 10, color: "#fca5a5", marginTop: 2, maxWidth: "82%" }}>{m.error}</div>}
+                    {m.error && <div className="mt-0.5 max-w-[85%] text-[11px] leading-snug text-[var(--tone-error)] sm:text-base">{m.error}</div>}
                   </div>
                 ))}
               </div>
 
               {canMutate ? (
-                <div style={{ borderTop: "1px solid var(--border)", paddingTop: 8 }}>
+                <div className="border-t border-border pt-2">
                   <textarea
                     value={reply}
                     onChange={e => setReply(e.target.value)}
@@ -307,13 +320,9 @@ export function InboxPage() {
                     maxLength={4000}
                     placeholder="Write a reply as a human… (queued immediately for the message.send worker)"
                     aria-label="Reply message"
-                    style={{
-                      width: "100%", padding: "6px 8px", fontSize: 12, lineHeight: 1.45, resize: "vertical",
-                      background: "var(--bg-primary)", color: "var(--text-primary)", border: "1px solid var(--border)",
-                      fontFamily: "inherit", boxSizing: "border-box",
-                    }}
+                    className="w-full resize-y border border-border bg-bg-primary px-2 py-1.5 font-[inherit] text-xs leading-snug text-text-primary outline-none placeholder:text-text-muted sm:px-[9px] sm:py-[7px] sm:text-base sm:leading-normal"
                   />
-                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <Btn variant="primary" onClick={() => void sendReply()} disabled={sending || !reply.trim()}>
                       <Send size={12} /> {sending ? "Queueing…" : "Send reply"}
                     </Btn>

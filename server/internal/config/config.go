@@ -54,6 +54,14 @@ type Config struct {
 	WorkerIntervalSeconds        int
 	ProviderProbeIntervalSeconds int
 
+	// AdminURL is the console origin used for OAuth post-login redirects and
+	// redirect allowlisting.
+	AdminURL string
+
+	// GoogleOAuth enables "Continue with Google" on the sign-in screen when
+	// client credentials are configured.
+	GoogleOAuth GoogleOAuthConfig
+
 	// OpenRouter OAuth PKCE endpoints (defaults target OpenRouter; override
 	// for tests or a compatible gateway).
 	OpenRouterAuthURL    string
@@ -72,15 +80,24 @@ type Config struct {
 // Load reads configuration from environment variables prefixed with MOORCTL_.
 func Load() (*Config, error) {
 	cfg := &Config{
-		Addr:               env("MOORCTL_ADDR", ":8080"),
-		AppEnv:             strings.ToLower(env("MOORCTL_APP_ENV", "development")),
-		DatabaseURL:        env("MOORCTL_DATABASE_URL", "postgres://moorctl:moorctl@localhost:5432/moorctl?sslmode=disable"),
-		JWTSecret:          strings.TrimSpace(os.Getenv("MOORCTL_JWT_SECRET")),
-		SecretKey:          strings.TrimSpace(os.Getenv("MOORCTL_SECRET_KEY")),
-		TokenTTL:           time.Duration(envInt("MOORCTL_TOKEN_TTL_HOURS", 12)) * time.Hour,
-		AdminEmail:         strings.TrimSpace(os.Getenv("MOORCTL_ADMIN_EMAIL")),
-		AdminPassword:      os.Getenv("MOORCTL_ADMIN_PASSWORD"),
-		AllowedOrigins:     splitList(env("MOORCTL_ALLOWED_ORIGINS", "http://localhost:3000")),
+		Addr:           env("MOORCTL_ADDR", ":8080"),
+		AppEnv:         strings.ToLower(env("MOORCTL_APP_ENV", "development")),
+		DatabaseURL:    env("MOORCTL_DATABASE_URL", "postgres://moorctl:moorctl@localhost:5432/moorctl?sslmode=disable"),
+		JWTSecret:      strings.TrimSpace(os.Getenv("MOORCTL_JWT_SECRET")),
+		SecretKey:      strings.TrimSpace(os.Getenv("MOORCTL_SECRET_KEY")),
+		TokenTTL:       time.Duration(envInt("MOORCTL_TOKEN_TTL_HOURS", 12)) * time.Hour,
+		AdminEmail:     strings.TrimSpace(os.Getenv("MOORCTL_ADMIN_EMAIL")),
+		AdminPassword:  os.Getenv("MOORCTL_ADMIN_PASSWORD"),
+		AllowedOrigins: splitList(env("MOORCTL_ALLOWED_ORIGINS", "http://localhost:3000")),
+		AdminURL:       strings.TrimRight(env("MOORCTL_ADMIN_URL", "http://localhost:3000"), "/"),
+		GoogleOAuth: GoogleOAuthConfig{
+			ClientID:     envFirst("MOORCTL_GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_ID"),
+			ClientSecret: envFirst("MOORCTL_GOOGLE_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET"),
+			RedirectURL:  envFirst("MOORCTL_GOOGLE_REDIRECT_URL", "GOOGLE_REDIRECT_URL"),
+			AuthURL:      env("MOORCTL_GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth"),
+			TokenURL:     env("MOORCTL_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+			UserInfoURL:  env("MOORCTL_GOOGLE_USERINFO_URL", "https://www.googleapis.com/oauth2/v2/userinfo"),
+		},
 		SeedDemo:           envBool("MOORCTL_SEED_DEMO", false),
 		LLMBaseURL:         strings.TrimRight(env("MOORCTL_LLM_BASE_URL", "https://api.openai.com/v1"), "/"),
 		LLMAPIKey:          strings.TrimSpace(os.Getenv("MOORCTL_LLM_API_KEY")),
@@ -114,6 +131,9 @@ func Load() (*Config, error) {
 	if cfg.ProviderProbeIntervalSeconds <= 0 {
 		cfg.ProviderProbeIntervalSeconds = 900
 	}
+	if cfg.GoogleOAuth.RedirectURL == "" {
+		cfg.GoogleOAuth.RedirectURL = "http://localhost:8080/api/auth/google/callback"
+	}
 	if cfg.JWTSecret == "" {
 		if cfg.AppEnv == "production" {
 			return nil, fmt.Errorf("MOORCTL_JWT_SECRET is required when MOORCTL_APP_ENV=production")
@@ -134,6 +154,21 @@ func Load() (*Config, error) {
 	return cfg, nil
 }
 
+// GoogleOAuthConfig holds the Google OAuth 2.0 web client settings.
+type GoogleOAuthConfig struct {
+	ClientID     string
+	ClientSecret string
+	RedirectURL  string
+	AuthURL      string
+	TokenURL     string
+	UserInfoURL  string
+}
+
+// Enabled reports whether Google sign-in has the credentials it needs.
+func (c GoogleOAuthConfig) Enabled() bool {
+	return strings.TrimSpace(c.ClientID) != "" && strings.TrimSpace(c.ClientSecret) != ""
+}
+
 // LLMConfigured reports whether the runtime has enough provider configuration
 // to attempt a model call. Keyless local OpenAI-compatible servers are allowed.
 func (c *Config) LLMConfigured() bool {
@@ -148,6 +183,13 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func envFirst(primary, fallback string) string {
+	if v := strings.TrimSpace(os.Getenv(primary)); v != "" {
+		return v
+	}
+	return strings.TrimSpace(os.Getenv(fallback))
 }
 
 func envInt(key string, fallback int) int {

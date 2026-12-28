@@ -1,4 +1,4 @@
-module github.com/moorctl/moorctl
+module github.com/MoorCtrl/moorctrl
 
 go 1.24.0
 

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
 )
 
 // TestSeedSQLMatchesCatalog guards against drift between the Go catalog and

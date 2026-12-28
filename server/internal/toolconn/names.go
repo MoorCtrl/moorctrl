@@ -16,8 +16,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 const (

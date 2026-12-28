@@ -21,7 +21,7 @@ server-build:
 
 ## admin-build: build the Next.js admin console
 admin-build:
-	cd admin && npm run build
+	cd admin && npm run typecheck && npm run build
 
 ## test: run Go unit tests (database integration tests are skipped)
 test:

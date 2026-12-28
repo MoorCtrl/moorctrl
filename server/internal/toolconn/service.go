@@ -7,9 +7,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 // ErrHeaderEncryptionUnavailable is returned when header secrets are supplied

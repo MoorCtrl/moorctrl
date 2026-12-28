@@ -12,8 +12,10 @@ Base URL: `http://localhost:8080/api` (configurable via `MOORCTL_ADDR`; the admi
 ### `POST /api/auth/login`
 
 ```json
-{ "email": "admin@moorctl.local", "password": "…", "org_id": "optional-uuid" }
+{ "email": "User123", "password": "…", "org_id": "optional-uuid" }
 ```
+
+`email` accepts an email address or username. `password` is optional: an account without a password signs in with only the email/username, and an unknown identifier with no password creates a passwordless account plus a personal workspace (`<name> Workspace`). The response includes `"new_account": true` so the console opens Get started; the named organization is created at step 7 via `POST /api/orgs`. Password-set accounts still require their password.
 
 `200 OK`
 
@@ -22,9 +24,9 @@ Base URL: `http://localhost:8080/api` (configurable via `MOORCTL_ADDR`; the admi
   "token": "<jwt>",
   "expires_at": "2026-01-01T00:00:00Z",
   "user": {
-    "id": "uuid", "email": "admin@moorctl.local",
+    "id": "uuid", "email": "User123",
     "first_name": "Admin", "last_name": "",
-    "is_active": true, "is_super_admin": true,
+    "is_active": true, "is_super_admin": true, "has_password": true,
     "console_permissions": ["agent:/operations", "agent:/policies", "agent:/runs", "agent:/audit"]
   },
   "org": { "id": "uuid", "name": "Default", "slug": "default" },
@@ -34,11 +36,21 @@ Base URL: `http://localhost:8080/api` (configurable via `MOORCTL_ADDR`; the admi
 }
 ```
 
-Accounts are global identities; console permissions and super-admin status come from the membership in the selected organization. `org_id` is optional: without it the login selects the earliest active membership (ordered by when the account joined the organization). The JWT carries `user_id`, `email` and `org_id`; authorization is still resolved from the database on every request. Failed logins return `401 {"error":"invalid email or password"}`. After 10 failed attempts in 5 minutes for one IP the endpoint returns `429` with `Retry-After`.
+Accounts are global identities; console permissions and super-admin status come from the membership in the selected organization. `org_id` is optional: without it the login selects the earliest active membership (ordered by when the account joined the organization). An account with no active membership is given a personal workspace automatically. The JWT carries `user_id`, `email` and `org_id`; authorization is still resolved from the database on every request. Failed logins return `401`. After 10 failed attempts in 5 minutes for one IP the endpoint returns `429` with `Retry-After`.
+
+### `POST /api/auth/password`
+
+Requires an authenticated session. Sets the account's password used for future sign-ins.
+
+```json
+{ "password": "at-least-8-chars", "current_password": "required only when a password is already set" }
+```
+
+Returns `{"ok": true, "user": UserView}` with `has_password: true`. Audited as `operator.password.set` when the session belongs to an organization.
 
 ### `POST /api/auth/signup`
 
-Public. Creates a new account and a new organization owned by that account (super admin), seeds the built-in control-plane catalog (16 skills + canonical 11-stage workflow), and returns a session ready to use (`201 Created`, same shape as login).
+Legacy compatibility endpoint. Public. Creates a new account and a new organization owned by that account (super admin), seeds the built-in control-plane catalog (16 skills + canonical 11-stage workflow), and returns a session ready to use (`201 Created`, same shape as login). The console no longer exposes a public signup page; new operators sign in passwordless and create their organization in Get started.
 
 ```json
 { "email": "owner@acme.test", "password": "at-least-8-chars", "first_name": "Ada", "last_name": "Owner", "org_name": "Acme Rentals" }
@@ -50,7 +62,7 @@ Public. Creates a new account and a new organization owned by that account (supe
 
 ### `GET /api/auth/me`
 
-Returns `{"user": { …same user shape as login… }, "org": { "id", "name", "slug" }, "orgs": [OrgMembership]}` for the session's organization.
+Returns `{"user": { …same user shape as login… }, "org": { "id", "name", "slug" }, "orgs": [OrgMembership]}` for the session's organization. Legacy org-less sessions are repaired with a personal workspace on read.
 
 ### `POST /api/auth/switch-org`
 
@@ -63,7 +75,7 @@ Issues a new session (`token`, `expires_at`, `user`, `org`, `orgs`) for another 
 ### `GET /api/orgs` · `POST /api/orgs` · `PATCH /api/orgs/{id}`
 
 - `GET /api/orgs` → `{"orgs": [OrgMembership], "current_id": "uuid"}` for the signed-in account.
-- `POST /api/orgs` `{"name": "Second Org"}` creates another organization owned by the signed-in account and returns `201` with a session switched to it (same shape as login). Audited as `org.create`.
+- `POST /api/orgs` `{"name": "Second Org"}` creates an organization owned by the signed-in account and returns `201` with a session switched to it (same shape as login). In Get started this is step 7, which creates the operator's named organization alongside their personal workspace. Each organization has a dedicated workspace link at `/w/<slug>`. Audited as `org.create`.
 - `PATCH /api/orgs/{id}` `{"name": "New name"}` renames the current organization (super admin of that organization only). Slugs stay stable after creation. Audited as `org.update`.
 
 ### `POST /api/auth/logout`
@@ -981,7 +993,7 @@ Every resource endpoint below is scoped to the organization in the session token
 API=http://localhost:8080/api
 
 TOKEN=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"admin@moorctl.local","password":"moorctl-dev-password"}' | jq -r .token)
+  -d '{"email":"User123","password":"Password123"}' | jq -r .token)
 
 # Overview
 curl -s $API/admin/agent/control-plane -H "Authorization: Bearer $TOKEN" | jq '.agents[].name'

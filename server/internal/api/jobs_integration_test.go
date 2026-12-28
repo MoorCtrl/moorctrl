@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/worker"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/worker"
 )
 
 func TestJobsEventsProviderProbesAndConfig(t *testing.T) {

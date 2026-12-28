@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 // Step is one executable step inside a playbook.

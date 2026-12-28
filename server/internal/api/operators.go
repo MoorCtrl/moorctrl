@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 var emailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)

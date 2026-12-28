@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/config"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/worker"
+	"github.com/MoorCtrl/moorctrl/internal/config"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/worker"
 )
 
 type capturedPhotonSend struct {

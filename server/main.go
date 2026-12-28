@@ -16,17 +16,17 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/api"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/config"
-	"github.com/moorctl/moorctl/internal/messaging"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/store"
-	"github.com/moorctl/moorctl/internal/toolconn"
-	"github.com/moorctl/moorctl/internal/worker"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/api"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/config"
+	"github.com/MoorCtrl/moorctrl/internal/messaging"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/toolconn"
+	"github.com/MoorCtrl/moorctrl/internal/worker"
 )
 
 func main() {
@@ -134,8 +134,8 @@ func bootstrapAdmin(ctx context.Context, st *store.Store, cfg *config.Config) er
 	if email == "" || password == "" {
 		return errors.New("no operator accounts exist: set MOORCTL_ADMIN_EMAIL and MOORCTL_ADMIN_PASSWORD to create the first super admin")
 	}
-	if !strings.Contains(email, "@") || len(email) > 254 {
-		return errors.New("MOORCTL_ADMIN_EMAIL must be a valid email address")
+	if len(email) < 3 || len(email) > 254 || strings.ContainsAny(email, " \t\r\n") {
+		return errors.New("MOORCTL_ADMIN_EMAIL must be 3-254 characters with no spaces")
 	}
 	if len(password) < auth.MinPasswordLength {
 		return fmt.Errorf("MOORCTL_ADMIN_PASSWORD must be at least %d characters", auth.MinPasswordLength)

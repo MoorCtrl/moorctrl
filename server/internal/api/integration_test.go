@@ -16,15 +16,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/api"
-	"github.com/moorctl/moorctl/internal/auth"
-	"github.com/moorctl/moorctl/internal/config"
-	"github.com/moorctl/moorctl/internal/secret"
-	"github.com/moorctl/moorctl/internal/store"
-	"github.com/moorctl/moorctl/internal/toolconn"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/api"
+	"github.com/MoorCtrl/moorctrl/internal/auth"
+	"github.com/MoorCtrl/moorctrl/internal/config"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/toolconn"
 )
 
 // ── Fake OpenAI-compatible provider ─────────────────────────────────────────

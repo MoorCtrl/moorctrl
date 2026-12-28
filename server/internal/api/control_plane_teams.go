@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 // handleCPCreateTeam creates a draft AI team and optionally appends it to a

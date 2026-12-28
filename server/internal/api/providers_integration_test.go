@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/secret"
+	"github.com/MoorCtrl/moorctrl/internal/secret"
 )
 
 // ── Fake Anthropic Messages API ─────────────────────────────────────────────

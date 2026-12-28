@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
 )
 
 func TestProviderKindHelpers(t *testing.T) {

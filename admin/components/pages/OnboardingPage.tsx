@@ -1,280 +1,331 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { adminAPI, PlaybookSetupStatus, PlaybookTemplate } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import {
+  adminAPI,
+  type ChannelConnection,
+  type OnboardingChecklistItem,
+  type OnboardingConnectionStepView,
+  type OnboardingTeamView,
+  type ProviderConnection,
+} from "@/lib/api";
 import { useConsole } from "@/contexts/ConsoleContext";
 import { PageHeader } from "@/components/PageHeader";
-import { Empty, Panel, extractErr } from "@/components/ui";
-import { Badge, Btn, CheckChip, Toolbar } from "@/components/control-plane/shared";
-import { ArrowRight, Check, Cloud, Contact as ContactIcon, MessageSquare, Play, RefreshCw, Rocket, Zap } from "lucide-react";
+import { Empty, extractErr } from "@/components/ui";
+import { Badge } from "@/components/control-plane/shared";
+import { StepCard } from "@/components/onboarding/StepCard";
+import { SetupChecklist } from "@/components/onboarding/SetupChecklist";
+import { ChannelStepCard, ModelStepCard } from "@/components/onboarding/ConnectionSteps";
+import { TeamStepCard } from "@/components/onboarding/TeamStepCard";
+import { CreateOrgStep } from "@/components/onboarding/CreateOrgStep";
+import { WorkflowsPanel } from "@/components/control-plane/WorkflowsPanel";
+import { ConnectModelModal } from "@/components/control-plane/ConnectModelModal";
+import { ConnectChannelModal } from "@/components/control-plane/ConnectChannelModal";
+import { Play, Rocket, Zap } from "lucide-react";
 
-function verticalTone(vertical: string): string {
-  switch (vertical) {
-    case "hotel": return "#fb923c";
-    case "airbnb": return "#f472b6";
-    case "shopify": return "#4ade80";
-    default: return "#94a3b8";
-  }
-}
-
-function StepCard({ n, title, done, description, children, links }: {
-  n: number;
-  title: string;
-  done: boolean;
-  description: string;
-  children?: React.ReactNode;
-  links?: Array<{ href: string; label: string }>;
-}) {
-  return (
-    <section className="hairline-panel" style={{ borderLeft: `2px solid ${done ? "#4ade80" : "var(--border)"}`, padding: "10px 12px", marginBottom: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 5 }}>
-        <span style={{
-          width: 22, height: 22, display: "inline-flex", alignItems: "center", justifyContent: "center",
-          border: "1px solid var(--border)", background: done ? "rgba(74,222,128,0.12)" : "var(--tint-neutral-strong)",
-          color: done ? "#4ade80" : "var(--accent)", fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, flexShrink: 0,
-        }}>
-          {done ? <Check size={12} /> : n}
-        </span>
-        <strong style={{ fontSize: 13 }}>{title}</strong>
-        <Badge tone={done ? "#4ade80" : "#fbbf24"}>{done ? "done" : "to do"}</Badge>
-      </div>
-      <p style={{ fontSize: 11.5, color: "var(--text-secondary)", lineHeight: 1.55, margin: "0 0 8px", maxWidth: 860 }}>{description}</p>
-      {children}
-      {links && links.length > 0 && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: children ? 8 : 0 }}>
-          {links.map(l => (
-            <Link key={l.href + l.label} href={l.href} className="card-link" style={{ border: "1px solid var(--border)", background: "var(--tint-neutral-strong)", padding: "5px 8px", fontSize: 11, display: "inline-flex", alignItems: "center", gap: 5 }}>
-              {l.label} <ArrowRight size={11} />
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
+const countPhrase = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
 
 export function OnboardingPage() {
   const { overview, notify, reload } = useConsole();
   const canMutate = overview.operator.can_mutate;
+  const isSuperAdmin = overview.operator.is_super_admin;
+  const orgId = overview.operator.org_id;
 
-  const [templates, setTemplates] = useState<PlaybookTemplate[]>([]);
-  const [setup, setSetup] = useState<PlaybookSetupStatus | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [team, setTeam] = useState<OnboardingTeamView | null>(null);
+  const [channels, setChannels] = useState<ChannelConnection[]>([]);
+  const [providers, setProviders] = useState<ProviderConnection[]>([]);
+  const [contactsCount, setContactsCount] = useState(0);
+  const [runCount, setRunCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const initialized = useRef(false);
+  const [openStep, setOpenStep] = useState(1);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
 
   const load = useCallback(async (spin = false) => {
     if (spin) setRefreshing(true);
     try {
-      const r = await adminAPI.listPlaybookTemplates();
-      const tpls = r.data.templates || [];
-      setTemplates(tpls);
-      setSetup(r.data.setup);
-      if (!initialized.current) {
-        initialized.current = true;
-        setSelected(tpls.filter(t => !t.installed).map(t => t.key));
+      const [teamRes, chanRes, provRes, contactsRes, opsRes] = await Promise.allSettled([
+        adminAPI.getTeam(),
+        adminAPI.listChannels(),
+        adminAPI.listProviders(),
+        adminAPI.listContacts("", 500),
+        adminAPI.getAgentOperations(24 * 30),
+      ]);
+      if (teamRes.status === "fulfilled") {
+        setTeam(teamRes.value.data.team);
+        setError("");
       } else {
-        setSelected(cur => cur.filter(k => tpls.some(t => t.key === k && !t.installed)));
+        setError(extractErr(teamRes.reason));
       }
-      setError("");
-    } catch (e: unknown) {
-      setError(extractErr(e));
+      setChannels(chanRes.status === "fulfilled" ? chanRes.value.data.channels || [] : []);
+      setProviders(provRes.status === "fulfilled" ? provRes.value.data.providers || [] : []);
+      setContactsCount(
+        contactsRes.status === "fulfilled" ? (contactsRes.value.data.contacts || []).length : 0,
+      );
+      setRunCount(opsRes.status === "fulfilled" ? opsRes.value.data.traces?.total ?? 0 : 0);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    const id = setInterval(() => void load(), 9000);
+    void load();
+    const id = setInterval(() => void load(), 12000);
     return () => clearInterval(id);
-  }, [load]);
+  }, [load, orgId]);
 
-  const installSelected = async (keys?: string[]) => {
-    const toInstall = keys ?? selected;
-    if (toInstall.length === 0) return;
-    setBusy(true); setError("");
-    try {
-      const r = await adminAPI.installPlaybookTemplates(toInstall);
-      const n = (r.data.installed || []).length;
-      notify(n > 0 ? `Installed ${n} starter playbook${n === 1 ? "" : "s"} and their agents.` : "Those templates are already installed.");
-      await reload();
-      initialized.current = false;
-      await load();
-    } catch (e: unknown) {
-      setError(extractErr(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const refreshAll = useCallback(async () => {
+    await Promise.allSettled([reload(), load()]);
+  }, [reload, load]);
 
-  const toggle = (key: string) => {
-    setSelected(cur => (cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]));
-  };
+  const toggleStep = (n: number) => setOpenStep(cur => (cur === n ? 0 : n));
 
-  const missing = templates.filter(t => !t.installed);
-  const steps = [
-    { done: Boolean(setup && setup.playbooks > 0) },
-    { done: Boolean(setup && setup.providers > 0) },
-    { done: Boolean(setup && setup.channels > 0) },
-    { done: Boolean(setup && setup.contacts > 0) },
-    { done: Boolean(setup && setup.playbooks > 0) },
+  const workflowDone = overview.workflows.length > 0;
+  const modelDone = providers.length > 0;
+  const smsDone = channels.length > 0;
+  const contactsDone = contactsCount > 0;
+  const teamDone = Boolean(team?.done);
+  const activeAgents = overview.agents.filter(a => a.status === "active");
+  const publishedWorkflows = overview.workflows.filter(w => w.status === "published").length;
+
+  const checklist: OnboardingChecklistItem[] = [
+    { key: "providers", label: "Model providers", icon: "providers", value: providers.length, ok: modelDone },
+    { key: "channels", label: "Messaging channels", icon: "channels", value: channels.length, ok: smsDone },
+    {
+      key: "team",
+      label: "Team profiles",
+      icon: "team",
+      value: team?.member_count ?? 0,
+      ok: teamDone,
+    },
+    {
+      key: "contacts",
+      label: "Contacts",
+      icon: "contacts",
+      value: contactsCount,
+      ok: contactsDone,
+      optional: true,
+    },
+    {
+      key: "agents",
+      label: "Agents",
+      icon: "agents",
+      value: overview.agents.length,
+      ok: overview.agents.length > 0,
+    },
+    {
+      key: "workflows",
+      label: "Workflows",
+      icon: "workflows",
+      value: overview.workflows.length,
+      ok: workflowDone,
+    },
   ];
-  const completed = steps.filter(s => s.done).length;
-  // Step 5 (run a playbook) is "ready" once playbooks exist; count 4 real setup
-  // checks plus playbooks installed for the progress indicator.
-  const progressDone = [steps[0].done, steps[1].done, steps[2].done, steps[3].done].filter(Boolean).length;
+  const checklistDone = checklist.filter(i => i.ok).length;
+  const setupDone = [workflowDone, modelDone, smsDone, teamDone].filter(Boolean).length;
+  const setupTotal = 4;
+
+  const modelView: OnboardingConnectionStepView = modelDone
+    ? {
+        summary: "",
+        count_label: countPhrase(providers.length, "model connection", "model connections"),
+        detail: `Default: ${overview.runtime.connection_name || "Environment"} · ${overview.runtime.model || "no default model"}`,
+        action_label: "Connect another model",
+      }
+    : {
+        summary: "No model connected yet.",
+        count_label: "",
+        detail: "",
+        action_label: "Connect a model",
+      };
+
+  const channelView: OnboardingConnectionStepView = smsDone
+    ? {
+        summary: "",
+        count_label: countPhrase(channels.length, "configured channel", "configured channels"),
+        detail: channels.map(c => c.name).filter(Boolean).join(" · ") || "Photon",
+        action_label: "Manage SMS / iMessage",
+      }
+    : {
+        summary: "No messaging channel configured yet.",
+        count_label: "",
+        detail: "",
+        action_label: "Connect SMS / iMessage",
+      };
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         icon={<Rocket size={19} />}
         title="Get started"
-        subtitle="Set up your organization in a few steps: install starter playbooks, connect a model, connect SMS / iMessage, add contacts, then run a playbook. Each check below updates automatically as you finish a step."
-        badge={<Badge tone={progressDone === 4 ? "#4ade80" : "#fbbf24"}>{progressDone} of 4 setup steps complete</Badge>}
-        onRefresh={() => load(true)}
-        refreshing={refreshing}
+        subtitle="Set up your organization in a few steps"
       />
-      {error && <div style={{ color: "#fca5a5", fontSize: 11.5, marginBottom: 8 }}>{error}</div>}
-      {loading && !setup ? <Empty>Loading setup…</Empty> : (
+      {error && (
+        <div className="mb-1.5 break-words text-xs text-[var(--tone-error)] sm:mb-2 sm:text-base">
+          {error}
+        </div>
+      )}
+      {loading && !team ? (
+        <Empty>Loading setup…</Empty>
+      ) : (
         <>
+          <SetupChecklist
+            items={checklist}
+            refreshing={refreshing}
+            onRefresh={() => void load(true)}
+          />
+
           <StepCard
             n={1}
-            title="Pick your starter playbooks"
-            done={steps[0].done}
-            description="Starter templates install ready-made playbooks and agents: a Hotel guest concierge and an Airbnb stay assistant reply to inbound SMS / iMessage with send_message (each reply waits for your approval), and Shopify fulfilment updates send a shipped update, wait 3 days and follow up. You can install more later from Playbooks."
+            open={openStep === 1}
+            onToggle={() => toggleStep(1)}
+            title="Build your workflow"
+            done={workflowDone}
+            description="Compose the workflow sequence for your organization: add stages, AI agents, AI teams and approval gates on the canvas. Every save creates a draft version; publish when it is ready."
           >
-            {missing.length > 0 ? (
-              <>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 6, marginBottom: 8 }}>
-                  {templates.map(tpl => {
-                    const isInstalled = tpl.installed;
-                    return (
-                      <div key={tpl.key} className="cell-box" style={{ borderLeft: `2px solid ${verticalTone(tpl.vertical)}`, opacity: isInstalled ? 0.65 : 1 }}>
-                        <div style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginBottom: 3 }}>
-                          <strong style={{ fontSize: 12 }}>{tpl.name}</strong>
-                          <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical}</Badge>
-                          {isInstalled && <Badge tone="#4ade80">installed</Badge>}
-                        </div>
-                        <p style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5, margin: "0 0 6px" }}>{tpl.description}</p>
-                        {!isInstalled && canMutate && (
-                          <CheckChip checked={selected.includes(tpl.key)} onChange={() => toggle(tpl.key)}>
-                            Install this template
-                          </CheckChip>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                {canMutate && (
-                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                    <Btn variant="primary" onClick={() => void installSelected()} disabled={busy || selected.length === 0}>
-                      <Zap size={12} /> {busy ? "Installing…" : `Install selected (${selected.length})`}
-                    </Btn>
-                    <Btn onClick={() => void installSelected(templates.filter(t => !t.installed).map(t => t.key))} disabled={busy || missing.length === 0}>
-                      Install all {missing.length}
-                    </Btn>
-                    <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Agents are created active with human-approval guardrails; playbooks are active on their triggers.</span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                All {templates.length} starter templates are installed. Add or customise playbooks in <Link href="/playbooks" className="soft-link">Playbooks →</Link>
-              </div>
-            )}
-            {!canMutate && <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>Installing templates requires the Agent Operations console permission.</div>}
+            <WorkflowsPanel
+              key={orgId}
+              overview={overview}
+              reload={reload}
+              notify={notify}
+              defaultSequenceOpen
+              startCreating={overview.workflows.length === 0}
+            />
           </StepCard>
 
-          <StepCard
-            n={2}
-            title="Connect a model"
-            done={steps[1].done}
-            description="Connect any OpenAI-compatible endpoint or Anthropic from the Command Centre's leading Connect a model card, or sign in with OpenRouter. The playbook reply agents need a model to draft messages. " 
-            links={[{ href: "/", label: steps[1].done ? "Command Centre" : "Command Centre → Connect a model" }, { href: "/providers", label: "Model Providers" }]}
-          >
-            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-              {steps[1].done
-                ? `${setup?.providers} stored provider connection${setup?.providers === 1 ? "" : "s"} · default ${overview.runtime.connection_name || "Environment"} · ${overview.runtime.model || "no default model"}`
-                : "No model connected yet. You can also use the MOORCTL_LLM_* environment fallback."}
-            </div>
-          </StepCard>
+          <ModelStepCard
+            step={{ key: "model", n: 2, title: "Connect a model", done: modelDone }}
+            view={modelView}
+            open={openStep === 2}
+            onToggle={() => toggleStep(2)}
+            canMutate={canMutate}
+            onOpen={() => setModelOpen(true)}
+          />
 
-          <StepCard
-            n={3}
-            title="Connect SMS / iMessage"
-            done={steps[2].done}
-            description="On the Command Centre, click Connect SMS / iMessage next to the model card, paste your Photon project ID and project API key (plus the webhook signing secret if you have one) and connect. Copy the generated webhook URL into your Photon project so inbound messages arrive and trigger your playbooks."
-            links={[{ href: "/", label: steps[2].done ? "Command Centre → manage channel" : "Command Centre → Connect SMS / iMessage" }]}
-          >
-            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 11, color: "var(--text-muted)" }}>
-              {steps[2].done ? <Badge tone="#4ade80"><MessageSquare size={10} /> {setup?.channels} configured channel{setup?.channels === 1 ? "" : "s"}</Badge> : <span>No messaging channel configured yet.</span>}
-            </div>
-          </StepCard>
+          <ChannelStepCard
+            step={{ key: "sms", n: 3, title: "Connect SMS / iMessage", done: smsDone }}
+            view={channelView}
+            open={openStep === 3}
+            onToggle={() => toggleStep(3)}
+            canMutate={canMutate}
+            onOpen={() => setChannelOpen(true)}
+          />
 
-          <StepCard
-            n={4}
-            title="Add contacts (and import existing customers)"
-            done={steps[3].done}
-            description="Add the people your agents may message — customers, guests or leads. Only subscribed contacts can be messaged; inbound senders are added automatically when they text you, and STOP / START keywords update consent."
-            links={[{ href: "/contacts", label: steps[3].done ? "Contacts" : "Contacts → New contact" }]}
-          >
-            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 11, color: "var(--text-muted)" }}>
-              {steps[3].done ? <Badge tone="#4ade80"><ContactIcon size={10} /> {setup?.contacts} contact{setup?.contacts === 1 ? "" : "s"}</Badge> : <span>No contacts yet.</span>}
-            </div>
-          </StepCard>
+          {team ? (
+            <TeamStepCard
+              step={{ key: "team", n: 4, title: "Set up your profile & team", done: teamDone }}
+              view={team}
+              open={openStep === 4}
+              onToggle={() => toggleStep(4)}
+              canMutate={canMutate && isSuperAdmin}
+              onChanged={refreshAll}
+            />
+          ) : (
+            <StepCard
+              n={4}
+              open={openStep === 4}
+              onToggle={() => toggleStep(4)}
+              title="Set up your profile & team"
+              done={false}
+              description="Add your phone number and teammates so agents recognize who is texting."
+            >
+              <Empty>Loading team directory…</Empty>
+            </StepCard>
+          )}
 
           <StepCard
             n={5}
-            title="Run a playbook and approve the reply"
-            done={steps[4].done}
-            description="Manual playbooks (like Shopify fulfilment updates) run from Playbooks by choosing a contact. Inbound playbooks (Hotel concierge, Airbnb stay assistant) start automatically when a subscribed contact messages your number. Agent drafts and approval-gated sends wait in Approvals — edit if needed, then Approve & send. Threads and provider message ids appear in Conversations."
-            links={[{ href: "/playbooks", label: "Playbooks" }, { href: "/approvals", label: "Approvals" }, { href: "/inbox", label: "Conversations" }]}
+            open={openStep === 5}
+            onToggle={() => toggleStep(5)}
+            title="Add contacts (and import existing customers)"
+            done={contactsDone}
+            optional
+            description="Optional step. Add the customers, guests or leads your agents may message. Only subscribed contacts can be messaged; inbound senders are added automatically when they text you, and STOP / START keywords update consent."
+            links={[
+              { href: "/contacts", label: contactsDone ? "Contacts" : "Contacts → New contact" },
+            ]}
           >
-            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              {(overview.agents.filter(a => ["hotel-concierge", "stay-assistant"].includes(a.key))).map(a => (
-                <Badge key={a.id} tone="#a78bfa"><Bot2 /> Agent · {a.name} ({a.status})</Badge>
-              ))}
-              {setup && setup.playbooks > 0 && <Badge tone="#4ade80">{setup.active_playbooks} active playbook{setup.active_playbooks === 1 ? "" : "s"}</Badge>}
-              {setup && setup.playbooks === 0 && <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Install a starter playbook in step 1 first.</span>}
+            <div className="flex flex-wrap items-center gap-1 text-[11px] text-text-muted sm:gap-1.5 sm:text-base">
+              {contactsDone ? (
+                <Badge tone="var(--tone-green-strong)">
+                  {contactsCount} contact{contactsCount === 1 ? "" : "s"}
+                </Badge>
+              ) : (
+                <span>No contacts yet.</span>
+              )}
             </div>
           </StepCard>
 
-          <Panel
-            title="Setup checklist"
-            subtitle="Live status from your organization"
-            right={<Toolbar><button type="button" className="pill-button" onClick={() => void load(true)} disabled={refreshing}><RefreshCw size={12} /> Refresh</button></Toolbar>}
+          <StepCard
+            n={6}
+            open={openStep === 6}
+            onToggle={() => toggleStep(6)}
+            title="Run an agent and approve replies"
+            done={runCount > 0}
+            description="Open the Run Console, pick an active agent, a provider connection and a model, then send a prompt. Agent drafts and approval-gated messages wait in Approvals — review, edit and approve to send. Threads and provider message ids appear in Conversations, and every run is recorded in Execution Traces."
+            links={[
+              { href: "/run", label: "Run Console" },
+              { href: "/approvals", label: "Approvals" },
+              { href: "/inbox", label: "Conversations" },
+              { href: "/traces", label: "Execution Traces" },
+            ]}
           >
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 6 }}>
-              {[
-                { label: "Model providers", value: setup?.providers ?? 0, ok: (setup?.providers ?? 0) > 0, icon: Cloud },
-                { label: "Messaging channels", value: setup?.channels ?? 0, ok: (setup?.channels ?? 0) > 0, icon: MessageSquare },
-                { label: "Contacts", value: setup?.contacts ?? 0, ok: (setup?.contacts ?? 0) > 0, icon: ContactIcon },
-                { label: "Agents", value: setup?.agents ?? 0, ok: (setup?.agents ?? 0) > 0, icon: Play },
-                { label: "Playbooks", value: setup?.playbooks ?? 0, ok: (setup?.playbooks ?? 0) > 0, icon: Zap },
-              ].map(item => (
-                <div key={item.label} className="stat-cell">
-                  <div className="kv-label" style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 2 }}><item.icon size={10} /> {item.label}</div>
-                  <div className="stat-value" style={{ fontSize: 18, color: item.ok ? "#4ade80" : "var(--text-primary)" }}>{item.value}</div>
-                </div>
-              ))}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3.5 sm:gap-y-1.5">
+              <Badge tone={activeAgents.length > 0 ? "var(--tone-green-strong)" : "var(--tone-amber-strong)"}>
+                <Zap size={10} /> {activeAgents.length} active agent{activeAgents.length === 1 ? "" : "s"}
+              </Badge>
+              <Badge tone={publishedWorkflows > 0 ? "var(--tone-green-strong)" : "var(--tone-slate)"}>
+                {publishedWorkflows} published workflow{publishedWorkflows === 1 ? "" : "s"}
+              </Badge>
+              {runCount > 0 && (
+                <Badge tone="var(--tone-green-strong)">
+                  <Play size={10} /> {runCount} recorded run{runCount === 1 ? "" : "s"}
+                </Badge>
+              )}
+              {activeAgents.length === 0 && (
+                <span className="min-w-0 break-words text-[11px] font-medium leading-snug text-text-muted sm:text-base">
+                  Activate at least one AI agent in Agent Operations first.
+                </span>
+              )}
             </div>
-          </Panel>
+          </StepCard>
 
-          <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 8 }}>
-            Tip: you can reopen this page any time under Guides → Get started. Completed {completed}/5 checklist steps · {progressDone}/4 setup steps.
+          <CreateOrgStep
+            step={{ key: "claim", n: 7, title: "Create a new organization", done: false }}
+            open={openStep === 7}
+            onToggle={() => toggleStep(7)}
+            onOrgChanged={refreshAll}
+          />
+
+          <div className="mt-1.5 text-[10px] font-medium leading-snug text-text-muted sm:mt-2 sm:text-base sm:leading-normal">
+            Tip: you can reopen this page any time under Guides → Get started. Completed{" "}
+            {checklistDone}/{checklist.length} checklist steps · {setupDone}/{setupTotal} setup steps.
           </div>
         </>
       )}
+
+      <ConnectModelModal
+        open={modelOpen}
+        canMutate={canMutate}
+        initialProviders={providers}
+        onClose={() => setModelOpen(false)}
+        onChanged={refreshAll}
+        notify={notify}
+      />
+      <ConnectChannelModal
+        open={channelOpen}
+        canMutate={canMutate}
+        initialChannels={channels}
+        managed={false}
+        managedReady={false}
+        onClose={() => setChannelOpen(false)}
+        onChanged={refreshAll}
+        notify={notify}
+      />
     </div>
   );
-}
-
-function Bot2() {
-  return <Zap size={10} />;
 }

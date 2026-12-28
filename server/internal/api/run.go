@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
 )
 
 // handleRunAgent executes an active agent (optionally inside a team) through

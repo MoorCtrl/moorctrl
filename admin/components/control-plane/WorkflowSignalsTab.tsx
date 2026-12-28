@@ -1,154 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminAPI, WorkflowSignal, WorkflowSignalsConfig } from "@/lib/api";
-import { Empty, Status, extractErr } from "@/components/ui";
-import { Badge, Btn } from "./shared";
-import { Plus, RefreshCw, Save, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { WorkflowSignal, WorkflowSignalsConfig } from "@/lib/api";
+import { Empty } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
+import { SignalTagInput } from "./workflow/SignalTagInput";
 
 // Signals with recorded telemetry (last 7 days). Planned signals are stored in
-// the configuration but shown as "Not instrumented" with a "—" metric.
+// the configuration but grouped separately as not yet instrumented.
 const INSTRUMENTED_SIGNALS = new Set([
   "inbound_message", "contact_added", "playbook_run", "manual_run", "agent_run", "connected_tool", "web_research",
 ]);
 
 type Props = {
-  workflowId: string;
   config: WorkflowSignalsConfig;
-  saved: WorkflowSignalsConfig;
+  telemetry: Record<string, number> | null;
   editable: boolean;
-  saving: boolean;
   onChange: (next: WorkflowSignalsConfig) => void;
-  onSave: () => void;
 };
 
-function signalNote(signal: WorkflowSignal, telemetry: Record<string, number> | null): string {
-  if (!INSTRUMENTED_SIGNALS.has(signal.key)) {
-    return "Signal-level checks and attribution are not recorded for this source yet. Enabling it saves a planned rule for this workflow instead of silently ignoring the trigger.";
-  }
-  if (!telemetry) return "Recorded telemetry checks run over the last 7 days for this organization.";
-  switch (signal.key) {
-    case "inbound_message":
-      return "Inbound messages recorded in this organization's conversations during the last 7 days.";
-    case "contact_added":
-      return "Contacts created in the last 7 days, whether added manually, imported or from a first inbound message.";
-    case "playbook_run":
-      return "Playbook runs queued in the last 7 days across all triggers.";
-    case "manual_run":
-      return "Playbook runs started manually in the last 7 days.";
-    case "agent_run":
-      return "Agent runs recorded in traces during the last 7 days.";
-    case "connected_tool":
-      return "Trace spans for currently connected custom HTTP and MCP tools in the last 7 days.";
-    case "web_research":
-      return "Trace spans for search_web and fetch_url in the last 7 days.";
-    default:
-      return "Signal checks are counted from recorded events in the last 7 days.";
-  }
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ border: "1px solid var(--border)", padding: 6, background: "var(--bg-secondary)" }}>
-      <div style={{ fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{value}</div>
-    </div>
-  );
-}
-
-function TagInput({ label, values, onChange, placeholder, disabled }: {
-  label: string;
-  values: string[];
-  onChange: (next: string[]) => void;
-  placeholder: string;
-  disabled: boolean;
-}) {
-  const [text, setText] = useState("");
-  const add = () => {
-    const value = text.trim().replace(/,$/, "").trim();
-    if (!value || disabled) { setText(""); return; }
-    if (value.length > 80 || values.length >= 20) return;
-    if (!values.some(v => v.toLowerCase() === value.toLowerCase())) onChange([...values, value]);
-    setText("");
-  };
-  return (
-    <div style={{ display: "grid", gap: 5 }}>
-      <div style={{ fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
-      {values.length > 0 && (
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-          {values.map(value => (
-            <span key={value} style={{
-              display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 5px",
-              border: "1px solid var(--border)", background: "var(--bg-secondary)", fontSize: 10.5,
-            }}>
-              {value}
-              {!disabled && (
-                <button type="button" aria-label={`Remove ${value}`} onClick={() => onChange(values.filter(v => v !== value))}
-                  style={{ border: "none", background: "transparent", color: "var(--text-muted)", cursor: "pointer", padding: 0, lineHeight: 1 }}>
-                  <X size={10} />
-                </button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-      {!disabled && (
-        <div style={{ display: "flex", gap: 4 }}>
-          <input
-            value={text}
-            onChange={e => setText(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } }}
-            placeholder={placeholder}
-            maxLength={80}
-            aria-label="Add tracked source"
-            style={{
-              flex: 1, padding: "4px 6px", border: "1px solid var(--border)",
-              background: "var(--bg-secondary)", color: "var(--text-primary)", fontSize: 11,
-            }}
-          />
-          <button type="button" onClick={add} disabled={!text.trim()} style={smallButton} aria-label="Add tracked source button">
-            <Plus size={11} /> Add
-          </button>
-        </div>
-      )}
-      <div style={{ fontSize: 9.5, color: "var(--text-muted)", lineHeight: 1.45 }}>
-        Up to 20 tracked sources per signal (Enter or comma to add). Sources are labels or filters only and grant no consent or permissions.
-      </div>
-    </div>
-  );
-}
-
-export function WorkflowSignalsTab({ workflowId, config, saved, editable, saving, onChange, onSave }: Props) {
+export function WorkflowSignalsTab({ config, telemetry, editable, onChange }: Props) {
   const [selectedKey, setSelectedKey] = useState(config.signals[0]?.key || "");
-  const [telemetry, setTelemetry] = useState<Record<string, number> | null>(null);
-  const [telemetryError, setTelemetryError] = useState("");
-  const [telemetryBusy, setTelemetryBusy] = useState(false);
-
-  const loadTelemetry = useCallback(async () => {
-    setTelemetryBusy(true);
-    try {
-      const r = await adminAPI.getWorkflowSignalTelemetry(workflowId);
-      setTelemetry(r.data.telemetry || {});
-      setTelemetryError("");
-    } catch (e: unknown) {
-      setTelemetryError(extractErr(e));
-    } finally {
-      setTelemetryBusy(false);
-    }
-  }, [workflowId]);
-
-  useEffect(() => {
-    setTelemetry(null);
-    void loadTelemetry();
-  }, [loadTelemetry]);
+  const [plannedOpen, setPlannedOpen] = useState(false);
 
   useEffect(() => {
     if (!config.signals.some(s => s.key === selectedKey)) setSelectedKey(config.signals[0]?.key || "");
   }, [config.signals, selectedKey]);
 
-  const grouped = useMemo(() => {
+  const activeGroups = useMemo(() => {
     const map = new Map<string, WorkflowSignal[]>();
     for (const signal of config.signals) {
+      if (!INSTRUMENTED_SIGNALS.has(signal.key)) continue;
       const list = map.get(signal.category) || [];
       list.push(signal);
       map.set(signal.category, list);
@@ -156,9 +38,12 @@ export function WorkflowSignalsTab({ workflowId, config, saved, editable, saving
     return Array.from(map.entries());
   }, [config.signals]);
 
+  const plannedSignals = useMemo(
+    () => config.signals.filter(signal => !INSTRUMENTED_SIGNALS.has(signal.key)),
+    [config.signals]
+  );
+
   const selected = config.signals.find(s => s.key === selectedKey) || config.signals[0] || null;
-  const enabled = config.signals.filter(s => s.enabled).length;
-  const dirty = JSON.stringify(config) !== JSON.stringify(saved);
 
   const setQuota = (value: number) => {
     const quota = Math.max(1, Math.min(2000, Math.round(value) || 1));
@@ -168,136 +53,144 @@ export function WorkflowSignalsTab({ workflowId, config, saved, editable, saving
     onChange({ ...config, signals: config.signals.map(s => (s.key === key ? { ...s, ...patch } : s)) });
   };
 
+  const signalRow = (signal: WorkflowSignal) => (
+    <div
+      key={signal.key}
+      data-signal-key={signal.key}
+      className={`flex items-center gap-1.5 border-b border-border px-2 py-1.5 last:border-b-0 sm:gap-2 sm:px-3 sm:py-2 ${selected?.key === signal.key ? "bg-tint-strong" : "hover:bg-tint"}`}
+    >
+      <input
+        type="checkbox"
+        checked={signal.enabled}
+        disabled={!editable}
+        aria-label={`Enable ${signal.label}`}
+        onChange={e => setSignal(signal.key, { enabled: e.target.checked })}
+        className="accent-[var(--accent)]"
+      />
+      <button
+        type="button"
+        onClick={() => setSelectedKey(signal.key)}
+        className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent p-0 text-left"
+      >
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-text-primary sm:text-base">{signal.label}</span>
+        <span className="shrink-0 font-mono text-[10px] text-text-muted sm:text-base">{signal.tracked.length}</span>
+      </button>
+    </div>
+  );
+
   return (
-    <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>
-          Signals decide which inbound events this workflow listens for. No signal listens unless its underlying
-          integration is connected. Instrumented signals show recorded checks from the last 7 days.
-        </span>
-        <div style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
-          {dirty && <Badge tone="#fbbf24">unsaved signals</Badge>}
-          {telemetryError && <span style={{ fontSize: 10, color: "#fca5a5" }}>{telemetryError}</span>}
-          <button type="button" onClick={() => void loadTelemetry()} disabled={telemetryBusy} style={smallButton} aria-label="Refresh signal checks">
-            <RefreshCw size={11} /> {telemetryBusy ? "Checking…" : "Refresh checks"}
-          </button>
-          <Btn variant="primary" onClick={onSave} disabled={!editable || saving || !dirty}>
-            <Save size={12} /> {saving ? "Saving…" : "Save signals"}
-          </Btn>
+    <div className="grid gap-1.5 sm:gap-2">
+      <section className="border border-border bg-bg-primary px-2 py-1.5 sm:px-3 sm:py-2.5">
+        <div className="font-mono text-[10px] font-semibold uppercase leading-snug tracking-[0.08em] text-[var(--copper-text)] sm:text-base">
+          Daily check budget
         </div>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>Signals {enabled} of {config.signals.length} on</div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Signal-level check share is shown only where recorded telemetry exists.</div>
-      </div>
-
-      <section style={{ border: "1px solid var(--border)", background: "var(--bg-primary)", padding: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontSize: 10, letterSpacing: 0.6, color: "var(--text-muted)", textTransform: "uppercase" }}>Signal checks a day</div>
-            <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2 }}>{config.daily_quota}</div>
-          </div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)", maxWidth: 360, lineHeight: 1.5 }}>
-            Split by results: signals that surface useful events get more checks. This is a planning allocation, not a promise of volume.
-          </div>
-        </div>
-        <input
-          type="range" min={1} max={2000} value={config.daily_quota} disabled={!editable}
-          onChange={e => setQuota(Number(e.target.value))}
-          aria-label="Daily signal checks slider"
-          style={{ width: "100%", marginTop: 6, accentColor: "var(--accent)" }}
-        />
-        <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:mt-2 sm:gap-2.5">
           <input
-            type="number" min={1} max={2000} value={config.daily_quota} disabled={!editable}
+            type="range"
+            min={1}
+            max={2000}
+            value={config.daily_quota}
+            disabled={!editable}
+            onChange={e => setQuota(Number(e.target.value))}
+            aria-label="Daily signal checks slider"
+            className="min-w-0 flex-1 accent-[var(--accent)] sm:min-w-[180px]"
+          />
+          <input
+            type="number"
+            min={1}
+            max={2000}
+            value={config.daily_quota}
+            disabled={!editable}
             onChange={e => setQuota(Number(e.target.value))}
             aria-label="Daily signal checks number"
-            style={{
-              width: 90, padding: "4px 6px", border: "1px solid var(--border)",
-              background: editable ? "var(--bg-secondary)" : "var(--bg-primary)",
-              color: "var(--text-primary)", fontSize: 13,
-            }}
+            className="w-[68px] border border-border bg-bg-secondary px-1.5 py-1 font-[inherit] text-xs text-text-primary outline-none disabled:opacity-60 sm:w-[90px] sm:px-2.5 sm:py-1.5 sm:text-base"
           />
-          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>checks / day</span>
-          {!editable && <span style={{ fontSize: 10, color: "var(--text-muted)" }}>· read-only</span>}
+          <span className="text-[11px] text-text-muted sm:text-base">checks / day</span>
+        </div>
+        <div className="mt-0.5 text-[11px] leading-snug text-text-muted sm:mt-1 sm:text-base sm:leading-normal">
+          Auto-split across signals based on useful results.{!editable && " Read-only."}
         </div>
       </section>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(min(280px, 100%), 1fr) minmax(min(300px, 100%), 1fr)", gap: 8, alignItems: "start" }}>
-        <section style={{ border: "1px solid var(--border)", background: "var(--bg-primary)", overflow: "hidden" }}>
-          {grouped.map(([category, signals]) => (
+      <div className="grid gap-1.5 sm:gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:items-start">
+        <section className="overflow-hidden border border-border bg-bg-primary">
+          {activeGroups.map(([category, signals], groupIndex) => (
             <div key={category}>
-              <div style={{
-                padding: "5px 7px", background: "var(--bg-secondary)", borderTop: "1px solid var(--border)",
-                borderBottom: "1px solid var(--border)", fontSize: 10, letterSpacing: 0.6,
-                color: "var(--text-muted)", textTransform: "uppercase",
-              }}>{category}</div>
-              {signals.map(signal => (
-                <div
-                  key={signal.key}
-                  data-signal-key={signal.key}
-                  onClick={() => setSelectedKey(signal.key)}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 6, padding: "6px 7px",
-                    borderBottom: "1px solid var(--border)", cursor: "pointer",
-                    background: selected?.key === signal.key ? "var(--bg-tertiary)" : "transparent",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={signal.enabled}
-                    disabled={!editable}
-                    aria-label={`Enable ${signal.label}`}
-                    onChange={e => { e.stopPropagation(); setSignal(signal.key, { enabled: e.target.checked }); }}
-                    onClick={e => e.stopPropagation()}
-                    style={{ accentColor: "var(--accent)" }}
-                  />
-                  <span style={{ flex: 1, fontSize: 12 }}>{signal.label}</span>
-                  {!INSTRUMENTED_SIGNALS.has(signal.key) && <span style={{ fontSize: 10, color: "#fbbf24" }}>Not instrumented</span>}
-                  <span style={{ fontSize: 10.5, color: "var(--text-muted)", whiteSpace: "nowrap" }}>{signal.tracked.length} tracked</span>
-                </div>
-              ))}
+              <div className={`bg-bg-secondary px-2 py-1 font-mono text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-[var(--copper-text)] sm:px-3 sm:py-1.5 sm:text-base ${groupIndex > 0 ? "border-t border-border" : ""}`}>
+                {category}
+              </div>
+              {signals.map(signalRow)}
             </div>
           ))}
-          {grouped.length === 0 && <Empty>No signals are available for this workflow.</Empty>}
+          {plannedSignals.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setPlannedOpen(v => !v)}
+                aria-expanded={plannedOpen}
+                className="flex w-full cursor-pointer items-center gap-1.5 border-0 border-t border-border bg-bg-secondary px-2 py-1 text-left font-mono text-[10px] font-medium uppercase leading-snug tracking-[0.08em] text-text-muted hover:text-text-primary sm:px-3 sm:py-1.5 sm:text-base"
+              >
+                <ChevronDown
+                  size={12}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform duration-150 sm:h-[13px] sm:w-[13px] ${plannedOpen ? "rotate-0" : "-rotate-90"}`}
+                />
+                Planned ({plannedSignals.length})
+              </button>
+              {plannedOpen && plannedSignals.map(signalRow)}
+            </div>
+          )}
+          {activeGroups.length === 0 && plannedSignals.length === 0 && (
+            <Empty>No signals are available for this workflow.</Empty>
+          )}
         </section>
 
-        <section style={{ border: "1px solid var(--border)", background: "var(--bg-primary)", padding: 8 }}>
+        <section className="border border-border bg-bg-primary p-2 sm:p-3">
           {!selected ? <Empty>Select a signal to inspect it.</Empty> : (
-            <div style={{ display: "grid", gap: 7 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 13 }}>{selected.label}</strong>
-                <Status value={selected.enabled ? "active" : "disabled"} />
+            <div className="grid gap-1.5 sm:gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                <strong className="text-xs font-semibold leading-snug text-[var(--copper-text)] sm:text-base">{selected.label}</strong>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={selected.enabled}
+                  aria-label={`${selected.enabled ? "Disable" : "Enable"} ${selected.label}`}
+                  disabled={!editable}
+                  onClick={() => setSignal(selected.key, { enabled: !selected.enabled })}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 border border-border px-1.5 py-0.5 text-[11px] font-semibold leading-normal disabled:cursor-not-allowed disabled:opacity-55 sm:px-2 sm:py-1 sm:text-base ${selected.enabled ? "text-[var(--tone-green-strong)]" : "text-[var(--tone-red-strong)]"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-2 w-2 ${selected.enabled ? "bg-[var(--tone-green-strong)]" : "bg-[var(--tone-slate)]"}`}
+                  />
+                  {selected.enabled ? "On" : "Off"}
+                </button>
               </div>
-              <p style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.55, margin: 0 }}>{selected.description}</p>
+              <p className="m-0 text-xs leading-snug text-text-secondary sm:text-base sm:leading-relaxed">{selected.description}</p>
               {!INSTRUMENTED_SIGNALS.has(selected.key) && (
-                <div style={{
-                  border: "1px solid #7c5a12", background: "rgba(251, 191, 36, 0.08)", padding: "6px 7px",
-                  fontSize: 11, lineHeight: 1.5, color: "var(--text-secondary)",
-                }}>
-                  This signal is not implemented by the workflow runtime yet. Enabling it saves a planned rule for this
-                  workflow instead of silently ignoring the trigger.
+                <div className="border border-border border-l-2 border-l-[var(--tone-amber-strong)] bg-tint px-2 py-1.5 text-[11px] leading-snug text-text-secondary sm:px-2.5 sm:py-2 sm:text-base sm:leading-normal">
+                  This signal is not implemented by the workflow runtime yet. Enabling it saves a planned rule for this workflow instead of silently ignoring the trigger.
                 </div>
               )}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                <Mini label="Tracked sources" value={String(selected.tracked.length)} />
-                <Mini
-                  label="Signal checks (7d)"
-                  value={telemetry && telemetry[selected.key] !== undefined ? String(telemetry[selected.key]) : "—"}
-                />
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                <div className="bg-tint-strong px-2 py-1.5 sm:px-3 sm:py-2">
+                  <div className="font-mono text-[9px] font-medium uppercase leading-snug tracking-[0.08em] text-text-muted sm:text-base">Tracked sources</div>
+                  <div className="mt-0.5 text-sm font-semibold leading-snug text-text-primary sm:mt-1 sm:text-base">{selected.tracked.length}</div>
+                </div>
+                <div className="bg-tint-strong px-2 py-1.5 sm:px-3 sm:py-2">
+                  <div className="font-mono text-[9px] font-medium uppercase leading-snug tracking-[0.08em] text-text-muted sm:text-base">Checks (7d)</div>
+                  <div className="mt-0.5 text-sm font-semibold leading-snug text-text-primary sm:mt-1 sm:text-base">
+                    {telemetry && telemetry[selected.key] !== undefined ? String(telemetry[selected.key]) : "—"}
+                  </div>
+                </div>
               </div>
-              <TagInput
-                label="Tracked accounts / keywords / phrases"
+              <SignalTagInput
+                label="Tracked accounts / keywords"
                 values={selected.tracked}
                 disabled={!editable}
                 placeholder="Add source (Enter or comma)"
                 onChange={values => setSignal(selected.key, { tracked: values })}
               />
-              <p style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5, margin: 0 }}>
-                {signalNote(selected, telemetry)}
-              </p>
             </div>
           )}
         </section>
@@ -305,9 +198,3 @@ export function WorkflowSignalsTab({ workflowId, config, saved, editable, saving
     </div>
   );
 }
-
-const smallButton: React.CSSProperties = {
-  display: "inline-flex", alignItems: "center", gap: 3, padding: "4px 6px",
-  border: "1px solid var(--border)", background: "var(--bg-secondary)", color: "var(--text-primary)",
-  cursor: "pointer", fontSize: 10, fontFamily: "inherit",
-};

@@ -1,17 +1,17 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
-import { adminAPI, api, clearToken, getToken, LoginResponse, OrgInfo, OrgMembership, setToken, SignupInput, User } from "@/lib/api";
+import { adminAPI, api, clearToken, getToken, LoginResponse, OrgInfo, OrgMembership, setToken, User } from "@/lib/api";
 
 interface AuthCtx {
   user: User | null;
   org: OrgInfo | null;
   orgs: OrgMembership[];
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (data: SignupInput) => Promise<void>;
-  switchOrg: (orgId: string) => Promise<void>;
-  createOrg: (name: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResponse>;
+  switchOrg: (orgId: string) => Promise<LoginResponse>;
+  createOrg: (name: string) => Promise<LoginResponse>;
+  setPassword: (password: string, currentPassword?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -20,10 +20,10 @@ const Ctx = createContext<AuthCtx>({
   org: null,
   orgs: [],
   loading: true,
-  login: async () => {},
-  signup: async () => {},
-  switchOrg: async () => {},
-  createOrg: async () => {},
+  login: async () => { throw new Error("AuthProvider not ready"); },
+  switchOrg: async () => { throw new Error("AuthProvider not ready"); },
+  createOrg: async () => { throw new Error("AuthProvider not ready"); },
+  setPassword: async () => { throw new Error("AuthProvider not ready"); },
   logout: () => {},
 });
 
@@ -84,22 +84,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const res = await adminAPI.login(email, password);
     applySession(res.data);
-  }, [applySession]);
-
-  const signup = useCallback(async (data: SignupInput) => {
-    const res = await adminAPI.signup(data);
-    applySession(res.data);
+    return res.data;
   }, [applySession]);
 
   const switchOrg = useCallback(async (orgId: string) => {
     const res = await adminAPI.switchOrg(orgId);
     applySession(res.data);
+    return res.data;
   }, [applySession]);
 
   const createOrg = useCallback(async (name: string) => {
     const res = await adminAPI.createOrg(name);
     applySession(res.data);
+    return res.data;
   }, [applySession]);
+
+  const setPassword = useCallback(async (password: string, currentPassword?: string) => {
+    const res = await adminAPI.setPassword(password, currentPassword);
+    setUser(res.data.user);
+  }, []);
 
   const logout = useCallback(() => {
     clearToken();
@@ -110,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ user, org, orgs, loading, login, signup, switchOrg, createOrg, logout }}>
+    <Ctx.Provider value={{ user, org, orgs, loading, login, switchOrg, createOrg, setPassword, logout }}>
       {children}
     </Ctx.Provider>
   );

@@ -10,11 +10,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/agent/tools"
-	"github.com/moorctl/moorctl/internal/controlplane"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 const controlPlaneBindingNote = "Agent definitions, skills, team ceilings and workflow blocks are persisted and enforced by the control plane. Runtime runs are authorized again on every execution, and every external action remains bounded by the agent's autonomy, guardrails and your own approval gates."

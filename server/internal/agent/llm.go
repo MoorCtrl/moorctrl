@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
 )
 
 // Supported model provider kinds.

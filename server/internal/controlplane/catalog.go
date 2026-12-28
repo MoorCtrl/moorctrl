@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
 )
 
 // PolicyVersion identifies the control-plane decision semantics.

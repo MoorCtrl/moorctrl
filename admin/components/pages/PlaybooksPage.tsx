@@ -8,8 +8,10 @@ import {
 import { useConsole } from "@/contexts/ConsoleContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, Panel, extractErr, fmtDate } from "@/components/ui";
-import { Badge, Btn, Select, Toolbar } from "@/components/control-plane/shared";
-import { Bot, Clock, MessageSquare, Play, Plus, Power, RefreshCw, Trash2, Zap } from "lucide-react";
+import { Badge, Btn, InlineNote, Select, Toolbar } from "@/components/control-plane/shared";
+import { RefreshButton } from "@/components/console/kit/controls";
+import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/console/kit/table";
+import { Bot, Clock, MessageSquare, Play, Plus, Power, Trash2, Zap } from "lucide-react";
 
 function triggerLabel(pb: Playbook): string {
   const kw = pb.trigger_config?.keyword;
@@ -57,6 +59,18 @@ function verticalTone(vertical: string): string {
     default: return "#94a3b8";
   }
 }
+
+function verticalBorderClass(vertical: string): string {
+  switch (vertical) {
+    case "hotel": return "border-l-[#fb923c]";
+    case "airbnb": return "border-l-[#f472b6]";
+    case "shopify": return "border-l-[#4ade80]";
+    default: return "border-l-[var(--tone-slate)]";
+  }
+}
+
+const CARD_CLS = "min-w-0 border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-2.5 sm:py-2";
+const LINK_CLS = "font-medium text-accent no-underline hover:underline";
 
 export function PlaybooksPage() {
   const { overview, notify, reload } = useConsole();
@@ -190,16 +204,14 @@ export function PlaybooksPage() {
         icon={<Zap size={19} />}
         title="Playbooks"
         subtitle="Executable messaging sequences. Triggers start a run (an inbound SMS / iMessage, a new contact or a manual run), then steps run in order: ask an agent to draft a reply, send a templated message, or wait before the next step. Every message still passes consent, channel and approval guardrails."
-        badge={<Badge tone="#60a5fa">{playbooks.length} playbook{playbooks.length === 1 ? "" : "s"} · {activeCount} active</Badge>}
+        badge={<Badge tone="var(--tone-blue-bright)">{playbooks.length} playbook{playbooks.length === 1 ? "" : "s"} · {activeCount} active</Badge>}
         onRefresh={() => load(true)}
         refreshing={refreshing}
       />
-      {error && <div style={{ color: "#fca5a5", fontSize: 11.5, marginBottom: 8 }}>{error}</div>}
+      {error && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{error}</div>}
       {!canMutate && (
-        <div style={{ marginBottom: 8 }}>
-          <div className="cell-box" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-            Read-only: installing, changing or running playbooks requires the Agent Operations console permission.
-          </div>
+        <div className="mb-2 bg-[var(--tint-neutral)] px-2 py-1.5 text-xs leading-snug text-text-muted sm:px-2.5 sm:text-base">
+          Read-only: installing, changing or running playbooks requires the Agent Operations console permission.
         </div>
       )}
 
@@ -215,22 +227,22 @@ export function PlaybooksPage() {
             </Toolbar>
           ) : undefined}
         >
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8 }}>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
             {templates.map(tpl => (
-              <div key={tpl.key} className="cell-box" style={{ borderLeft: `2px solid ${verticalTone(tpl.vertical)}` }}>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
-                  <strong style={{ fontSize: 12.5 }}>{tpl.name}</strong>
+              <div key={tpl.key} className={`${CARD_CLS} ${verticalBorderClass(tpl.vertical)}`}>
+                <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <strong className="text-xs font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
                   <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical || "general"}</Badge>
                   {tpl.installed && <Badge tone="#4ade80">installed</Badge>}
                 </div>
-                <p style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5, margin: "0 0 6px" }}>{tpl.description}</p>
-                <div style={{ fontSize: 10, color: "var(--text-muted)", lineHeight: 1.55 }}>
-                  <div><strong style={{ color: "var(--text-secondary)" }}>Trigger</strong> · {tpl.trigger_type === "inbound_message" ? "Inbound SMS / iMessage" : tpl.trigger_type === "contact_added" ? "Contact added" : "Manual run"}</div>
-                  {tpl.agents.length > 0 && <div><strong style={{ color: "var(--text-secondary)" }}>Agents</strong> · {tpl.agents.join(", ")}</div>}
-                  <div><strong style={{ color: "var(--text-secondary)" }}>Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
+                <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
+                <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
+                  <div><strong className="text-text-secondary">Trigger</strong> · {tpl.trigger_type === "inbound_message" ? "Inbound SMS / iMessage" : tpl.trigger_type === "contact_added" ? "Contact added" : "Manual run"}</div>
+                  {tpl.agents.length > 0 && <div><strong className="text-text-secondary">Agents</strong> · {tpl.agents.join(", ")}</div>}
+                  <div><strong className="text-text-secondary">Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
                 </div>
                 {canMutate && !tpl.installed && (
-                  <div style={{ marginTop: 7 }}>
+                  <div className="mt-2">
                     <Btn variant="primary" onClick={() => void install([tpl.key], tpl.key)} disabled={busy !== ""}>
                       <Plus size={12} /> {busy === `install:${tpl.key}` ? "Installing…" : "Install template"}
                     </Btn>
@@ -249,25 +261,30 @@ export function PlaybooksPage() {
       >
         {loading && playbooks.length === 0 ? <Empty>Loading playbooks…</Empty> : playbooks.length === 0 ? (
           <Empty>
-            No playbooks yet. Install a starter template above, or create one through the API. You can also connect your channel and add contacts from <Link href="/onboarding" className="soft-link">Get started</Link>.
+            No playbooks yet. Install a starter template above, or create one through the API. You can also connect your channel and add contacts from <Link href="/onboarding" className={LINK_CLS}>Get started</Link>.
           </Empty>
         ) : (
-          <div style={{ display: "grid", gap: 8 }}>
+          <div className="grid gap-1.5 sm:gap-2">
             {playbooks.map(pb => {
               const latest = latestRunByPlaybook.get(pb.id);
               const steps = pb.steps || [];
               const pick = contactPick[pb.id] || "";
               return (
-                <div key={pb.id} className="cell-box" style={{ borderLeft: `2px solid ${pb.status === "active" ? "#4ade80" : "#94a3b8"}`, padding: "8px 10px" }}>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
-                    <strong style={{ fontSize: 12.5 }}>{pb.name}</strong>
+                <div
+                  key={pb.id}
+                  className={`border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-3 sm:py-2 ${
+                    pb.status === "active" ? "border-l-[var(--tone-green-strong)]" : "border-l-[var(--tone-slate)]"
+                  }`}
+                >
+                  <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:mb-1.5 sm:gap-2">
+                    <strong className="text-[13px] font-semibold leading-snug text-text-primary sm:text-base">{pb.name}</strong>
                     <Badge tone={pb.status === "active" ? "#4ade80" : "#94a3b8"}>{pb.status}</Badge>
                     {pb.vertical && <Badge tone={verticalTone(pb.vertical)}>{pb.vertical}</Badge>}
                     <Badge tone="#a78bfa">{triggerLabel(pb)}</Badge>
-                    <span style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>{pb.key}</span>
-                    <span style={{ flex: 1 }} />
+                    <span className="font-mono text-[10px] text-text-muted sm:text-base">{pb.key}</span>
+                    <span className="flex-1" />
                     {latest && (
-                      <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                      <span className="text-[10px] text-text-muted sm:text-base">
                         last run: <Badge tone={runTone(latest.status)}>{latest.status}</Badge>
                       </span>
                     )}
@@ -282,41 +299,49 @@ export function PlaybooksPage() {
                       </Btn>
                     )}
                   </div>
-                  {pb.description && <p style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5, margin: "0 0 6px" }}>{pb.description}</p>}
-                  <div style={{ display: "grid", gap: 3, marginBottom: 7 }}>
+                  {pb.description && (
+                    <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{pb.description}</p>
+                  )}
+                  <div className="mb-2 grid gap-0.5">
                     {steps.map((step, i) => (
-                      <div key={step.id || i} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 10.5, borderTop: i === 0 ? "none" : "1px solid var(--border)", paddingTop: i === 0 ? 0 : 3 }}>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--text-muted)", width: 14 }}>{i + 1}</span>
-                        {step.type === "agent" && <Bot size={11} style={{ color: "#a78bfa" }} />}
-                        {step.type === "send_message" && <MessageSquare size={11} style={{ color: "#60a5fa" }} />}
-                        {step.type === "wait" && <Clock size={11} style={{ color: "#fbbf24" }} />}
-                        <span style={{ color: "var(--text-secondary)" }}>{stepChip(step, agentNames)}</span>
-                        {step.label && <span style={{ color: "var(--text-muted)", fontSize: 9.5 }}>· {step.label}</span>}
+                      <div
+                        key={step.id || i}
+                        className={`flex flex-wrap items-center gap-1.5 text-[11px] leading-snug sm:gap-2 sm:text-base ${
+                          i === 0 ? "" : "border-t border-border pt-0.5 sm:pt-1"
+                        }`}
+                      >
+                        <span className="w-3.5 font-mono text-[10px] text-text-muted sm:w-4 sm:text-base">{i + 1}</span>
+                        {step.type === "agent" && <Bot size={12} className="shrink-0 text-[#a78bfa]" />}
+                        {step.type === "send_message" && <MessageSquare size={12} className="shrink-0 text-[#60a5fa]" />}
+                        {step.type === "wait" && <Clock size={12} className="shrink-0 text-[#fbbf24]" />}
+                        <span className="min-w-0 break-words text-text-secondary">{stepChip(step, agentNames)}</span>
+                        {step.label && <span className="text-[10px] text-text-muted sm:text-base">· {step.label}</span>}
                       </div>
                     ))}
                   </div>
                   {canMutate && (
-                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                      <Select
-                        value={pick}
-                        onChange={e => setContactPick(cur => ({ ...cur, [pb.id]: e.target.value }))}
-                        style={{ width: 240 }}
-                        aria-label={`Contact for ${pb.name}`}
-                      >
-                        <option value="">Choose a subscribed contact…</option>
-                        {contacts.map(c => <option key={c.id} value={c.id}>{c.name || c.phone} · {c.phone}</option>)}
-                      </Select>
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <div className="w-full sm:w-[260px]">
+                        <Select
+                          value={pick}
+                          onChange={e => setContactPick(cur => ({ ...cur, [pb.id]: e.target.value }))}
+                          aria-label={`Contact for ${pb.name}`}
+                        >
+                          <option value="">Choose a subscribed contact…</option>
+                          {contacts.map(c => <option key={c.id} value={c.id}>{c.name || c.phone} · {c.phone}</option>)}
+                        </Select>
+                      </div>
                       <Btn variant="primary" onClick={() => void runNow(pb)} disabled={busy !== "" || !pick}>
                         <Play size={12} /> {busy === `${pb.id}:run` ? "Queueing…" : "Run now"}
                       </Btn>
                       {pb.trigger_type !== "manual" && (
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                        <span className="text-[10px] leading-snug text-text-muted sm:text-base">
                           Starts automatically on: {triggerLabel(pb).toLowerCase()}
                         </span>
                       )}
                       {contacts.length === 0 && (
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                          Add a subscribed contact in <Link href="/contacts" className="soft-link">Contacts</Link> to run manually.
+                        <span className="text-[10px] leading-snug text-text-muted sm:text-base">
+                          Add a subscribed contact in <Link href="/contacts" className={LINK_CLS}>Contacts</Link> to run manually.
                         </span>
                       )}
                     </div>
@@ -333,61 +358,62 @@ export function PlaybooksPage() {
         subtitle="Durable run history executed by the embedded worker. A run waits during delays and while a message is waiting for human approval; approve or reject the draft in Approvals to continue."
         right={
           <Toolbar>
-            <Link href="/approvals" className="soft-link">Approvals →</Link>
-            <button type="button" className="pill-button" onClick={() => void loadRuns()} title="Refresh runs"><RefreshCw size={12} /> Refresh</button>
+            <Link href="/approvals" className={`inline-flex items-center gap-1 text-[11px] font-medium text-accent no-underline hover:underline sm:text-base`}>
+              Approvals →
+            </Link>
+            <RefreshButton onClick={() => void loadRuns()} label="Refresh" />
           </Toolbar>
         }
       >
-        {runs.length === 0 ? <Empty>No playbook runs yet. Run a playbook manually or send an inbound message to trigger an inbound-message playbook.</Empty> : (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5 }}>
-              <thead>
-                <tr style={{ textAlign: "left", color: "var(--text-muted)" }}>
-                  <th style={th}>Started</th><th style={th}>Playbook</th><th style={th}>Trigger</th><th style={th}>Contact</th>
-                  <th style={th}>Status</th><th style={th}>Step</th><th style={th}>Next check / finished</th><th style={th}>Detail</th>
+        {runs.length === 0 ? (
+          <Empty>No playbook runs yet. Run a playbook manually or send an inbound message to trigger an inbound-message playbook.</Empty>
+        ) : (
+          <TableScroll label="Recent playbook runs">
+            <Table className="min-w-[920px]">
+              <THead>
+                <tr>
+                  <Th>Started</Th><Th>Playbook</Th><Th>Trigger</Th><Th>Contact</Th>
+                  <Th>Status</Th><Th>Step</Th><Th>Next check / finished</Th><Th>Detail</Th>
                 </tr>
-              </thead>
-              <tbody>
+              </THead>
+              <TBody>
                 {runs.map(run => (
-                  <tr key={run.id} style={{ borderTop: "1px solid var(--border)", verticalAlign: "top" }}>
-                    <td style={{ ...td, whiteSpace: "nowrap", color: "var(--text-muted)" }}>{fmtDate(run.created_at)}</td>
-                    <td style={td}><strong>{run.playbook_name || "—"}</strong></td>
-                    <td style={td}><Badge tone={run.trigger_type === "inbound_message" ? "#a78bfa" : "#94a3b8"}>{run.trigger_type}</Badge></td>
-                    <td style={td}>
+                  <Tr key={run.id}>
+                    <Td className="whitespace-nowrap text-text-muted">{fmtDate(run.created_at)}</Td>
+                    <Td><strong>{run.playbook_name || "—"}</strong></Td>
+                    <Td><Badge tone={run.trigger_type === "inbound_message" ? "#a78bfa" : "#94a3b8"}>{run.trigger_type}</Badge></Td>
+                    <Td>
                       {run.contact_name || run.contact_phone || "—"}
-                      {run.conversation_id && <> · <Link href="/inbox" className="soft-link">inbox</Link></>}
-                    </td>
-                    <td style={td}><Badge tone={runTone(run.status)}>{run.status}</Badge></td>
-                    <td style={{ ...td, fontFamily: "var(--font-mono)", fontSize: 10.5 }}>{Math.min(run.current_step, run.step_count)} / {run.step_count}</td>
-                    <td style={{ ...td, whiteSpace: "nowrap", color: "var(--text-muted)" }}>
+                      {run.conversation_id && <> · <Link href="/inbox" className={LINK_CLS}>inbox</Link></>}
+                    </Td>
+                    <Td><Badge tone={runTone(run.status)}>{run.status}</Badge></Td>
+                    <Td className="font-mono">{Math.min(run.current_step, run.step_count)} / {run.step_count}</Td>
+                    <Td className="whitespace-nowrap text-text-muted">
                       {run.status === "waiting" && run.next_run_at ? `next check ${fmtDate(run.next_run_at)}` : run.finished_at ? fmtDate(run.finished_at) : "—"}
-                    </td>
-                    <td style={{ ...td, maxWidth: 320 }}>
-                      {run.error ? <span style={{ color: "#fca5a5" }}>{run.error}</span> : (
-                        <span style={{ fontSize: 10, color: "var(--text-muted)" }}>
+                    </Td>
+                    <Td className="max-w-[320px]">
+                      {run.error ? <span className="text-[var(--tone-error)]">{run.error}</span> : (
+                        <span className="text-[10px] leading-snug text-text-muted sm:text-base">
                           {run.step_count > 0 && run.steps[Math.min(run.current_step, run.step_count - 1)]
                             ? stepChip(run.steps[Math.min(run.current_step, run.step_count - 1)], agentNames)
                             : "—"}
                         </span>
                       )}
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TBody>
+            </Table>
+          </TableScroll>
         )}
       </Panel>
 
       {setup && (
-        <div style={{ fontSize: 10.5, color: "var(--text-muted)", lineHeight: 1.5 }}>
+        <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-normal">
           Workspace: {setup.providers} model provider{setup.providers === 1 ? "" : "s"} · {setup.channels} messaging channel{setup.channels === 1 ? "" : "s"} · {setup.contacts} contact{setup.contacts === 1 ? "" : "s"} · {setup.agents} agent{setup.agents === 1 ? "" : "s"} · {setup.playbooks} playbook{setup.playbooks === 1 ? "" : "s"}.{" "}
-          <Link href="/onboarding" className="soft-link">Open Get started →</Link>
+          <Link href="/onboarding" className={LINK_CLS}>Open Get started →</Link>
         </div>
       )}
     </div>
   );
 }
-
-const th: React.CSSProperties = { padding: "4px 6px", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap", fontWeight: 600 };
-const td: React.CSSProperties = { padding: "4px 6px", verticalAlign: "top" };

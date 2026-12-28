@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
-	"github.com/moorctl/moorctl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/store"
 )
 
 // handleCPCreateAgent creates a draft AI agent. When workflow_id is given (and

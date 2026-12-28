@@ -1,218 +1,298 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import {useEffect, useState} from 'react';
+import Link from 'next/link';
+import {usePathname, useSearchParams} from 'next/navigation';
+import {LogOut, X} from 'lucide-react';
+import {useConsole} from '@/contexts/ConsoleContext';
+import {useAuth} from '@/contexts/AuthContext';
+import {BrandMark} from '@/components/BrandMark';
+import {ThemeToggle} from '@/components/ThemeToggle';
 import {
-  Activity, Anchor, BarChart3, BookOpen, Bot, Brain, ClipboardCheck, Cloud, Contact as ContactIcon, Cpu, Database, GitBranch,
-  GraduationCap, LayoutDashboard, LogOut, MessageSquare, Play, Rocket, ScrollText, Settings, ShieldCheck, Users, Wrench, Zap,
-} from "lucide-react";
-import { useState } from "react";
-import { useConsole } from "@/contexts/ConsoleContext";
-import { useAuth } from "@/contexts/AuthContext";
-import type { ControlPlaneOverview } from "@/lib/api";
+	NAV_GROUP_COLORS,
+	isNavItemActive,
+	visibleNavGroups,
+	type NavGroup
+} from '@/components/sidebarNav';
 
-type NavItem = {
-  href: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-  tab?: string;
-  visible: (o: ControlPlaneOverview) => boolean;
-};
-
-type NavGroup = { label: string; items: NavItem[] };
-
-const ORCH_TABS = ["agents", "skills", "teams", "workflows"];
-
-function allow(o: ControlPlaneOverview, key: string): boolean {
-  return o.operator.is_super_admin || o.operator.console_permissions.includes(key);
-}
-const anyTab = (o: ControlPlaneOverview) => o.operator.is_super_admin || o.operator.console_permissions.length > 0;
-const canControlPlane = (o: ControlPlaneOverview) => allow(o, "agent:/operations") || allow(o, "agent:/policies");
-const canRunRead = (o: ControlPlaneOverview) => allow(o, "agent:/operations") || allow(o, "agent:/runs");
-const canAudit = (o: ControlPlaneOverview) => allow(o, "agent:/operations") || allow(o, "agent:/audit");
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: "Command",
-    items: [
-      { href: "/", label: "Command Centre", icon: LayoutDashboard, visible: anyTab },
-      { href: "/operations", label: "Agent Operations", icon: Cpu, visible: canControlPlane },
-      { href: "/traces", label: "Execution Traces", icon: Activity, visible: canRunRead },
-      { href: "/jobs", label: "Jobs & Events", icon: Database, visible: anyTab },
-    ],
-  },
-  {
-    label: "Messaging",
-    items: [
-      { href: "/contacts", label: "Contacts", icon: ContactIcon, visible: anyTab },
-      { href: "/inbox", label: "Conversations", icon: MessageSquare, visible: canRunRead },
-      { href: "/approvals", label: "Approvals", icon: ClipboardCheck, visible: canRunRead },
-    ],
-  },
-  {
-    label: "Intelligence",
-    items: [
-      { href: "/memory", label: "Memory Explorer", icon: Brain, visible: canRunRead },
-      { href: "/tools", label: "Tool Registry", icon: Wrench, visible: anyTab },
-    ],
-  },
-  {
-    label: "Orchestration",
-    items: [
-      { href: "/operations?tab=agents", label: "AI Agents", icon: Bot, tab: "agents", visible: canControlPlane },
-      { href: "/operations?tab=skills", label: "Skills Registry", icon: Wrench, tab: "skills", visible: canControlPlane },
-      { href: "/operations?tab=teams", label: "AI Teams", icon: Users, tab: "teams", visible: canControlPlane },
-      { href: "/operations?tab=workflows", label: "Workflows & Sequences", icon: GitBranch, tab: "workflows", visible: canControlPlane },
-      { href: "/playbooks", label: "Playbooks", icon: Zap, visible: canControlPlane },
-    ],
-  },
-  {
-    label: "Execution",
-    items: [
-      { href: "/run", label: "Run Console", icon: Play, visible: canRunRead },
-      { href: "/providers", label: "Model Providers", icon: Cloud, visible: anyTab },
-    ],
-  },
-  {
-    label: "Governance & Insights",
-    items: [
-      { href: "/policies", label: "Policies & Permissions", icon: ShieldCheck, visible: canControlPlane },
-      { href: "/analytics", label: "Analytics & Outcomes", icon: BarChart3, visible: canRunRead },
-      { href: "/audit", label: "Audit & Debug", icon: ScrollText, visible: canAudit },
-      { href: "/config", label: "Configuration", icon: Settings, visible: anyTab },
-    ],
-  },
-  {
-    label: "Guides",
-    items: [
-      { href: "/onboarding", label: "Get started", icon: Rocket, visible: anyTab },
-      { href: "/guide", label: "Framework Guide", icon: BookOpen, visible: anyTab },
-      { href: "/how-to-use", label: "How to Use", icon: GraduationCap, visible: anyTab },
-    ],
-  },
-];
+const ASIDE_CLS =
+	'console-sidebar flex flex-col overflow-y-auto border-r border-[var(--console-sidebar-border)] [background-image:var(--console-sidebar-bg)] py-3';
+const ITEM_CLS =
+	'flex items-center gap-2 border-l-2 border-l-transparent px-2.5 py-1.5 text-xs font-medium leading-normal no-underline transition-[background,color] duration-150 sm:gap-2.5 sm:text-base';
 
 function orgErrText(err: unknown): string {
-  const e = err as { response?: { data?: { error?: string } } };
-  return e?.response?.data?.error || (err instanceof Error ? err.message : "Organization request failed");
+	const e = err as { response?: { data?: { error?: string } } };
+	return (
+		e?.response?.data?.error ||
+		(err instanceof Error ? err.message : 'Organization request failed')
+	);
 }
 
-export function Sidebar() {
-  const { overview } = useConsole();
-  const { user, logout, org, orgs, switchOrg, createOrg } = useAuth();
-  const [orgBusy, setOrgBusy] = useState(false);
-  const [orgError, setOrgError] = useState("");
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const clean = (pathname || "/").replace(/\/+$/, "") || "/";
-  const tabParam = searchParams.get("tab") || "";
+function SidebarBrand({onClose}: {onClose?: () => void}) {
+	return (
+		<div className="relative mb-1 border-b border-border bg-tint px-2.5 pb-2 pt-2 sm:px-3 sm:pb-2.5">
+			{onClose && (
+				<button
+					type="button"
+					onClick={onClose}
+					aria-label="Close navigation menu"
+					className="absolute right-2 top-2 inline-flex h-7 w-7 cursor-pointer items-center justify-center border border-border bg-bg-secondary text-text-muted hover:bg-bg-hover hover:text-text-primary sm:h-8 sm:w-8"
+				>
+					<X size={16} />
+				</button>
+			)}
+			<Link
+				href="/"
+				onClick={onClose}
+				className="flex items-center gap-2 text-inherit no-underline"
+			>
+				<span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border bg-[image:var(--theme-accent-grad)] text-white">
+					<BrandMark size={15} />
+				</span>
+				<span className="min-w-0">
+					<span className="block font-mono text-sm font-bold uppercase leading-tight tracking-[0.1em] sm:text-lg">
+						<span className="text-accent">moor</span>Ctlr
+					</span>
+					<span className="mt-0.5 block font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted sm:text-base">
+						Agent Console
+					</span>
+				</span>
+			</Link>
+		</div>
+	);
+}
 
-  const isActive = (item: NavItem): boolean => {
-    if (item.tab) return clean === "/operations" && tabParam === item.tab;
-    if (item.href === "/operations") return clean === "/operations" && !ORCH_TABS.includes(tabParam);
-    return clean === item.href;
-  };
+function OrgSwitcher() {
+	const {user, org, orgs, switchOrg, createOrg} = useAuth();
+	const {overview} = useConsole();
+	const [orgBusy, setOrgBusy] = useState(false);
+	const [orgError, setOrgError] = useState('');
 
-  const groups = NAV_GROUPS
-    .map(group => ({ ...group, items: group.items.filter(item => item.visible(overview)) }))
-    .filter(group => group.items.length > 0);
+	const roleLabel = overview.operator.is_super_admin
+		? 'Super admin'
+		: overview.operator.can_mutate
+			? 'Operator · read/write'
+			: 'Operator · read-only';
+	const roleCls = overview.operator.is_super_admin
+		? 'text-[var(--tone-error)]'
+		: overview.operator.can_mutate
+			? 'text-[var(--tone-blue-bright)]'
+			: 'text-[var(--tone-amber-strong)]';
 
-  const roleLabel = overview.operator.is_super_admin
-    ? "Super admin"
-    : overview.operator.can_mutate
-      ? "Operator · read/write"
-      : "Operator · read-only";
+	return (
+		<div className="border-b border-border bg-tint px-2.5 py-2 sm:px-3">
+			<label
+				htmlFor="sidebar-org"
+				className="mb-1 block font-mono text-[9px] font-medium uppercase leading-none tracking-[0.12em] text-text-muted sm:text-[10px]"
+			>
+				Organization
+			</label>
+			<select
+				id="sidebar-org"
+				aria-label="Switch organization"
+				value={org?.id || ''}
+				disabled={orgBusy}
+				onChange={async e => {
+					const value = e.target.value;
+					setOrgError('');
+					if (value === '__new__') {
+						const raw = window.prompt('New organization name');
+						const name = (raw || '').trim();
+						if (!name) return;
+						setOrgBusy(true);
+						try {
+							await createOrg(name);
+						} catch (err) {
+							setOrgError(orgErrText(err));
+						} finally {
+							setOrgBusy(false);
+						}
+						return;
+					}
+					if (!value || value === org?.id) return;
+					setOrgBusy(true);
+					try {
+						await switchOrg(value);
+					} catch (err) {
+						setOrgError(orgErrText(err));
+					} finally {
+						setOrgBusy(false);
+					}
+				}}
+				className="w-full border border-border bg-bg-primary px-1.5 py-1 text-[11px] text-text-primary outline-none disabled:opacity-60 sm:text-sm"
+			>
+				{orgs
+					.filter(o => o.is_active)
+					.map(o => (
+						<option key={o.id} value={o.id}>
+							{o.name}
+						</option>
+					))}
+				{org && !orgs.some(o => o.id === org.id && o.is_active) && (
+					<option value={org.id}>{org.name}</option>
+				)}
+				<option value="__new__">+ New organization…</option>
+			</select>
+			{orgError && (
+				<div className="mt-1 text-[10px] leading-snug text-[var(--tone-error)]">
+					{orgError}
+				</div>
+			)}
+			<div className={`mt-1.5 text-[10px] font-semibold leading-tight sm:text-xs ${roleCls}`}>
+				{roleLabel}
+			</div>
+			<div
+				className="mt-0.5 truncate text-[10px] leading-tight text-text-muted sm:text-xs"
+				title={user?.email || ''}
+			>
+				{user?.email}
+			</div>
+		</div>
+	);
+}
 
-  return (
-    <aside className="console-sidebar">
-      <div style={{ padding: "8px 12px 10px", borderBottom: "1px solid var(--border)", background: "var(--tint-neutral)", marginBottom: 4 }}>
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "inherit" }}>
-          <span style={{
-            width: 26, height: 26, borderRadius: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(138,180,248,0.14)", color: "var(--accent)", border: "1px solid var(--border)", flexShrink: 0,
-          }}>
-            <Anchor size={14} />
-          </span>
-          <span>
-            <span style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", lineHeight: 1.2 }}>
-              moor<span style={{ color: "var(--accent)" }}>Ctlr</span>
-            </span>
-            <span style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--text-muted)", marginTop: 2 }}>
-              Agent Console
-            </span>
-          </span>
-        </Link>
-        <div style={{ marginTop: 8 }}>
-          <div className="kv-label" style={{ fontSize: 8.5, marginBottom: 2 }}>Organization</div>
-          <select
-            aria-label="Switch organization"
-            value={org?.id || ""}
-            disabled={orgBusy}
-            onChange={async e => {
-              const value = e.target.value;
-              setOrgError("");
-              if (value === "__new__") {
-                const raw = window.prompt("New organization name");
-                const name = (raw || "").trim();
-                if (!name) return;
-                setOrgBusy(true);
-                try { await createOrg(name); } catch (err) { setOrgError(orgErrText(err)); } finally { setOrgBusy(false); }
-                return;
-              }
-              if (!value || value === org?.id) return;
-              setOrgBusy(true);
-              try { await switchOrg(value); } catch (err) { setOrgError(orgErrText(err)); } finally { setOrgBusy(false); }
-            }}
-            style={{
-              width: "100%", padding: "3px 5px", fontSize: 11, background: "var(--bg-primary)",
-              color: "var(--text-primary)", border: "1px solid var(--border)", marginBottom: 5,
-            }}
-          >
-            {orgs.filter(o => o.is_active).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-            {org && !orgs.some(o => o.id === org.id && o.is_active) && <option value={org.id}>{org.name}</option>}
-            <option value="__new__">+ New organization…</option>
-          </select>
-          {orgError && <div style={{ color: "#fca5a5", fontSize: 9.5, marginBottom: 4, lineHeight: 1.35 }}>{orgError}</div>}
-          <div style={{ fontSize: 10.5, fontWeight: 600, color: overview.operator.is_super_admin ? "#fca5a5" : overview.operator.can_mutate ? "#93c5fd" : "#fcd34d" }}>
-            {roleLabel}
-          </div>
-          <div style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={user?.email || ""}>
-            {user?.email}
-          </div>
-        </div>
-      </div>
+function SidebarNav({
+	groups,
+	clean,
+	tabParam,
+	onNavigate
+}: {
+	groups: NavGroup[];
+	clean: string;
+	tabParam: string;
+	onNavigate?: () => void;
+}) {
+	return (
+		<nav className="flex-1 overflow-y-auto px-1 pb-2">
+			{groups.map(group => (
+				<div key={group.label} className="mb-1.5">
+					<div
+						className={`nav-group-label px-2.5 pb-0.5 pt-1.5 font-mono text-[10px] font-medium uppercase tracking-wider sm:pb-1 sm:pt-2.5 sm:text-base ${
+							NAV_GROUP_COLORS[group.label] || 'text-[var(--nav-group-color)]'
+						}`}
+					>
+						{group.label}
+					</div>
+					{group.items.map(item => {
+						const Icon = item.icon;
+						const active = isNavItemActive(item, clean, tabParam);
+						return (
+							<Link
+								key={item.href}
+								href={item.href}
+								onClick={onNavigate}
+								aria-current={active ? 'page' : undefined}
+								className={`nav-item ${ITEM_CLS} ${
+									active
+										? 'active bg-[image:var(--nav-active-bg)] font-semibold text-[var(--nav-active-color)] [border-left-color:var(--nav-active-border)]'
+										: 'text-[var(--nav-item-color)] hover:bg-tint-strong hover:text-text-primary'
+								}`}
+							>
+								<Icon
+									size={15}
+									className={
+										active
+											? 'shrink-0 text-[var(--nav-active-border)]'
+											: 'shrink-0 text-[var(--nav-item-icon)]'
+									}
+								/>
+								<span className="min-w-0">{item.label}</span>
+							</Link>
+						);
+					})}
+				</div>
+			))}
+		</nav>
+	);
+}
 
-      <nav style={{ flex: 1, padding: "0 4px 8px", overflowY: "auto" }}>
-        {groups.map(group => (
-          <div key={group.label} style={{ marginBottom: 6 }}>
-            <div className="nav-group-label">{group.label}</div>
-            {group.items.map(item => {
-              const Icon = item.icon;
-              const active = isActive(item);
-              return (
-                <Link key={item.href} href={item.href} className={`nav-item${active ? " active" : ""}`}>
-                  <Icon size={14} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+function SidebarFooter({
+	onLogout,
+	onNavigate
+}: {
+	onLogout: () => void;
+	onNavigate?: () => void;
+}) {
+	return (
+		<div className="border-t border-border px-1 pt-1">
+			<ThemeToggle labelMode variant="nav" className="nav-item" />
+			<button
+				type="button"
+				className={`${ITEM_CLS} nav-item w-full cursor-pointer bg-transparent text-danger hover:bg-tint-strong`}
+				onClick={() => {
+					onLogout();
+					onNavigate?.();
+				}}
+			>
+				<LogOut size={15} className="shrink-0" /> Sign out
+			</button>
+		</div>
+	);
+}
 
-      <div style={{ borderTop: "1px solid var(--border)", padding: "4px 4px 0" }}>
-        <button
-          type="button"
-          className="nav-item"
-          onClick={logout}
-          style={{
-            width: "100%", background: "none", borderTop: "none", borderRight: "none", borderBottom: "none",
-            cursor: "pointer", color: "var(--danger)",
-          }}
-        >
-          <LogOut size={14} /> Sign out
-        </button>
-      </div>
-    </aside>
-  );
+// Console navigation. Desktop shows a sticky sidebar; below the lg breakpoint
+// it becomes a slide-over drawer opened from the compact top bar in ConsoleShell.
+export function Sidebar({
+	open = false,
+	onClose
+}: {open?: boolean; onClose?: () => void} = {}) {
+	const {overview} = useConsole();
+	const {logout} = useAuth();
+	const pathname = usePathname();
+	const searchParams = useSearchParams();
+	const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+	const tabParam = searchParams.get('tab') || '';
+	const groups = visibleNavGroups(overview);
+
+	useEffect(() => {
+		if (!open) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') onClose?.();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [open, onClose]);
+
+	return (
+		<>
+			<aside
+				className={`${ASIDE_CLS} sticky top-0 hidden h-screen w-[268px] shrink-0 lg:flex`}
+			>
+				<SidebarBrand />
+				<OrgSwitcher />
+				<SidebarNav groups={groups} clean={clean} tabParam={tabParam} />
+				<SidebarFooter onLogout={logout} />
+			</aside>
+
+			{open && (
+				<div
+					className="fixed inset-0 z-[80] lg:hidden"
+					role="dialog"
+					aria-modal="true"
+					aria-label="Console navigation"
+				>
+					<button
+						type="button"
+						aria-label="Close navigation menu"
+						className="absolute inset-0 h-full w-full cursor-pointer bg-black/60"
+						onClick={onClose}
+					/>
+					<aside
+						id="console-mobile-nav"
+						className={`${ASIDE_CLS} absolute inset-y-0 left-0 w-[288px] max-w-[85vw] shadow-[12px_0_40px_rgba(0,0,0,0.45)]`}
+					>
+						<SidebarBrand onClose={onClose} />
+						<OrgSwitcher />
+						<SidebarNav
+							groups={groups}
+							clean={clean}
+							tabParam={tabParam}
+							onNavigate={onClose}
+						/>
+						<SidebarFooter onLogout={logout} onNavigate={onClose} />
+					</aside>
+				</div>
+			)}
+		</>
+	);
 }

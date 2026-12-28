@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 
-	"github.com/moorctl/moorctl/internal/agent/tools"
+	"github.com/MoorCtrl/moorctrl/internal/agent/tools"
 )
 
 // ConversationTurn is one stored conversation turn.

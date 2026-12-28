@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/moorctl/moorctl/internal/access"
-	"github.com/moorctl/moorctl/internal/agent"
-	"github.com/moorctl/moorctl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/access"
+	"github.com/MoorCtrl/moorctrl/internal/agent"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
 )
 
 // handleGetConfig returns non-secret runtime configuration for the

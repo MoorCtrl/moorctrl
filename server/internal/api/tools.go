@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/moorctl/moorctl/internal/controlplane"
-	"github.com/moorctl/moorctl/internal/store"
-	"github.com/moorctl/moorctl/internal/toolconn"
+	"github.com/MoorCtrl/moorctrl/internal/controlplane"
+	"github.com/MoorCtrl/moorctrl/internal/store"
+	"github.com/MoorCtrl/moorctrl/internal/toolconn"
 )
 
 // ── Views (secrets are never included) ──────────────────────────────────────

@@ -19,8 +19,8 @@ It is a single Go binary (with an embedded background worker), a PostgreSQL data
 
 ## Features
 
-- **Multi-tenant organizations** — one deployment can host many organizations. Anyone can self-serve at **Create an organization** (email, password, org name) and immediately gets an isolated workspace seeded with the built-in skills and canonical workflow. Members can belong to several organizations and switch from the sidebar; each organization keeps its own agents, skills, teams, workflows, providers, traces, memory, jobs, events, audit log and members. Existing single-tenant installs upgrade into a `Default` organization automatically.
-- **Operational console** — a persistent, permission-aware sidebar grouping **Command** (Command Centre, Agent Operations, Execution Traces, Jobs & Events), **Intelligence** (Memory Explorer, Tool Registry), **Orchestration** (AI Agents, Skills Registry, AI Teams, Workflows & Sequences), **Execution** (Run Console, Model Providers), **Governance & Insights** (Policies & Permissions, Analytics & Outcomes, Audit & Debug, Configuration) and **Guides** (Get started, Framework Guide, How to Use). New organizations sign up and land directly on the **Get started** wizard (install starter templates → connect a model → connect SMS / iMessage → add contacts → run a playbook and approve the reply) with live status checks.
+- **Multi-tenant organizations** — one deployment can host many organizations. The public site is **Sign in** only: a new email or username signs in without a password and receives a personal workspace. **Get started** keeps its seven steps; step 7 creates the operator's named organization with its isolated data and a dedicated workspace link (`/w/<slug>`). Operators are then prompted to create a password for future sign-ins. Members can belong to several organizations and switch from the sidebar; each organization keeps its own agents, skills, teams, workflows, providers, traces, memory, jobs, events, audit log and members. Existing single-tenant installs upgrade into a `Default` organization automatically.
+- **Operational console** — a persistent, permission-aware sidebar grouping **Command** (Command Centre, Agent Operations, Execution Traces, Jobs & Events), **Intelligence** (Memory Explorer, Tool Registry), **Orchestration** (AI Agents, Skills Registry, AI Teams, Workflows & Sequences), **Execution** (Run Console, Model Providers), **Governance & Insights** (Policies & Permissions, Analytics & Outcomes, Audit & Debug, Configuration) and **Guides** (Get started, Framework Guide, How to Use). New accounts land in **Get started** to create their organization and continue with the setup wizard (install starter templates → connect a model → connect SMS / iMessage → add contacts → run a playbook and approve the reply) with live status checks.
 - **Model providers** — connect any OpenAI-compatible endpoint (OpenAI, OpenRouter, Groq, Together, Mistral, DeepSeek, xAI, Google Gemini, vLLM, Ollama, LM Studio, …) or native Anthropic right from the Command Centre. One-click **Sign in with OpenRouter** (OAuth PKCE), automatic detection of local servers (Ollama, LM Studio, vLLM, llama.cpp) with one-click connect, presets, write-only API keys encrypted at rest, automatic model discovery on save, default models, and per-run provider + model selection. Background health probes record `healthy` / `unhealthy` per connection. Environment variables remain as a fallback.
 - **SMS / iMessage channels (Photon)** — right next to **Connect a model** on the Command Centre, connect a [Photon](https://photon.codes) project for iMessage, SMS/RCS, WhatsApp, Telegram and email. Project ID, write-only project API key and optional Standard Webhooks signing secret are encrypted at rest; a per-channel webhook URL is generated automatically (copy it into Photon), inbound events are signature-verified and recorded as `channel.message.received` events in the organization, and channels can be made default, disabled or removed from the dialog.
 - **Contacts, conversations inbox, approvals & real message sending** — a **Messaging** group in the sidebar: **Contacts** (E.164 normalization, consent status, tags, opt-outs; STOP/START keywords update consent automatically), **Conversations** (shared inbox per contact with inbound replies, agent messages and manual replies, pause/resume automation, close/reopen threads) and **Approvals** (human approval queue for agent-drafted messages with edit, approve & send or reject with reason). Agents send through the built-in `send_message` tool (requires `ai:message.send`); every send enforces consent, the agent's allowed channels (`sms` covers SMS + iMessage), the daily action cap and the approval gate. Approved and manual replies are delivered by the `message.send` worker job through Photon (`MOORCTL_PHOTON_API_BASE_URL`, default `https://api.photon.codes`).
@@ -78,7 +78,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open **http://localhost:3000** and sign in with the admin credentials from `.env`. The example `.env.example` defaults are `admin@moorctl.local` / `moorctl-dev-password` — local-development credentials only; change both before sharing a deployment. The console opens on the **Command Centre**. With `MOORCTL_SEED_DEMO=true` the first boot seeds a starter workspace: **Analyst**, **Writer**, the **Research pod** team and the published **Research brief** workflow (Docker Compose also defaults `MOORCTL_SEED_DEMO` to `true` when the variable is unset).
+Open **http://localhost:3000** and sign in. New accounts can enter any email or username and leave the password blank; they get a personal workspace, open **Get started**, create their named organization at step 7, and set a password for its dedicated workspace link (`/w/<slug>`). Signing in always opens **Get started** until all seven steps are complete; after that it opens the **Command Centre**. The bootstrapped local operator from `.env` uses the example defaults `User123` / `Password123` — local-development credentials only; change both before sharing a deployment. You can also enable **Continue with Google** by setting `MOORCTL_GOOGLE_CLIENT_ID` and `MOORCTL_GOOGLE_CLIENT_SECRET` in `.env` (and registering `http://localhost:8080/api/auth/google/callback` as an Authorized redirect URI in Google Cloud). With `MOORCTL_SEED_DEMO=true` the first boot seeds a starter workspace: **Analyst**, **Writer**, the **Research pod** team and the published **Research brief** workflow (Docker Compose also defaults `MOORCTL_SEED_DEMO` to `true` when the variable is unset).
 
 - API: http://localhost:8080/api/health
 - Console: http://localhost:3000
@@ -105,11 +105,11 @@ cd server && go run .            # http://localhost:8080
 cd admin && npm install && npm run dev   # http://localhost:3000
 ```
 
-Models are configured in the console under **Model providers** — pick a preset (OpenAI, Anthropic, Gemini, OpenRouter, Ollama, vLLM, …), add the base URL and API key (optional for keyless local servers), fetch models and save. You can also use the `MOORCTL_LLM_*` environment variables as a fallback when no connection exists. Sign in with the credentials from `server/.env` (defaults: `admin@moorctl.local` / `moorctl-dev-password`, local development only).
+Models are configured in the console under **Model providers** — pick a preset (OpenAI, Anthropic, Gemini, OpenRouter, Ollama, vLLM, …), add the base URL and API key (optional for keyless local servers), fetch models and save. You can also use the `MOORCTL_LLM_*` environment variables as a fallback when no connection exists. Sign in with the bootstrap credentials from `server/.env` (defaults: `User123` / `Password123`, local development only), or enter a new email or username with the password blank to start passwordless and create an organization in Get started. To enable **Continue with Google** locally, set `MOORCTL_GOOGLE_CLIENT_ID` and `MOORCTL_GOOGLE_CLIENT_SECRET` in `server/.env`; the default redirect URI is `http://localhost:8080/api/auth/google/callback`.
 
 ## A 60-second tour
 
-1. **Sign in.** The console opens on the **Command Centre** — runtime identity, model-provider health, agents/teams/workflows, today's runs and tokens, queue depth, recent traces/jobs/events and an operational/degraded badge.
+1. **Sign in and create your organization.** New accounts can sign in with just an email or username. They land in **Get started** with a personal workspace, create their named organization at step 7, and are prompted to set a password for its dedicated workspace link (`/w/<slug>`). The console opens on the **Command Centre** — runtime identity, model-provider health, agents/teams/workflows, today's runs and tokens, queue depth, recent traces/jobs/events and an operational/degraded badge.
 2. **Connect a model provider.** Click the leading **Connect a model** card on the Command Centre. Fastest paths: **Sign in with OpenRouter** (OAuth PKCE in your browser — no key to paste), or one-click **Connect** on a detected local server (Ollama, LM Studio, vLLM, llama.cpp). For any other provider pick a preset (OpenAI, Anthropic, Gemini, OpenRouter, Groq, Together, Mistral, DeepSeek, xAI, Ollama, vLLM, LM Studio or custom), enter the base URL and API key, and click **Connect model** — the model list is fetched automatically if you leave it empty (or use **Fetch models** to pick a specific default). The first connection becomes the default; API keys are encrypted at rest and never shown again. The embedded worker queues a `provider.probe` job and records `healthy` (or `unhealthy` with the error) on the connection.
 3. **Connect SMS / iMessage.** Click **Connect SMS / iMessage** (next to the model card) and paste your Photon project ID and project API key (plus the webhook signing secret if you have one), choose the capabilities (iMessage + SMS by default) and connect. Copy the generated **webhook URL** into your Photon project's webhook destination — inbound events appear under **Jobs & Events** as `channel.message.received` and the channel card shows the last webhook time. The first channel becomes the default; you can add more, make another default, disable or delete channels from the same dialog.
 4. **Install a playbook.** Open **Get started** (or **Orchestration → Playbooks**) and install one or more starter templates — **Hotel guest concierge**, **Airbnb stay assistant** and **Shopify fulfilment updates**. Each template creates its playbook and active agents with human-approval guardrails. Inbound playbooks start automatically when a subscribed contact sends an SMS / iMessage; manual playbooks (Shopify fulfilment) run from **Playbooks** by picking a subscribed contact and clicking **Run now**. Drafts from agents and approval-gated steps appear in **Approvals**; approve (optionally edited) to send, or reject to stop the step.
@@ -205,7 +205,10 @@ All server settings use the `MOORCTL_` prefix. See [.env.example](.env.example) 
 | `MOORCTL_JWT_SECRET` | ephemeral in development | HS256 signing secret (≥ 16 chars). Required in production. |
 | `MOORCTL_SECRET_KEY` | fallback to JWT secret / generated key | Encrypts provider API keys saved from the console (AES-256-GCM, ≥ 16 chars). Set a dedicated value in production. |
 | `MOORCTL_TOKEN_TTL_HOURS` | `12` | Access token lifetime. |
-| `MOORCTL_ADMIN_EMAIL` / `MOORCTL_ADMIN_PASSWORD` | — | First-boot super admin, used only when no operators exist. Password minimum 8 characters. |
+| `MOORCTL_ADMIN_EMAIL` / `MOORCTL_ADMIN_PASSWORD` | — | First-boot super admin username/email and password, used only when no operators exist. Password minimum 8 characters. |
+| `MOORCTL_ADMIN_URL` | `http://localhost:3000` | Console origin used for OAuth post-login redirects and redirect allowlisting. |
+| `MOORCTL_GOOGLE_CLIENT_ID` / `MOORCTL_GOOGLE_CLIENT_SECRET` | empty | Google OAuth 2.0 web client credentials. When both are set, **Continue with Google** appears on the sign-in screen. |
+| `MOORCTL_GOOGLE_REDIRECT_URL` | `http://localhost:8080/api/auth/google/callback` | Google OAuth callback URL; must match an Authorized redirect URI in Google Cloud. |
 | `MOORCTL_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated CORS allowlist (or `*`). |
 | `MOORCTL_SEED_DEMO` | `false` | Seed the starter workspace once if no agents exist. |
 | `MOORCTL_LLM_BASE_URL` | `https://api.openai.com/v1` | Environment fallback provider base URL (used only when no provider connection exists). |
@@ -232,8 +235,8 @@ Admin console build setting (inlined at build time):
 
 The console is a pure client of the JSON API under `/api`. Highlights:
 
-- `POST /api/auth/signup` (create an account + organization), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/switch-org`
-- `GET|POST /api/orgs`, `PATCH /api/orgs/{id}` — organizations the signed-in account belongs to
+- `POST /api/auth/login` (password optional for passwordless accounts), `POST /api/auth/password` (set a password after creating an organization), `GET /api/auth/me`, `POST /api/auth/switch-org`; `POST /api/auth/signup` remains as a legacy compatibility endpoint
+- `GET|POST /api/orgs`, `PATCH /api/orgs/{id}` — organizations the signed-in account belongs to; `POST /api/orgs` creates the named organization from Get started step 7 alongside the personal workspace
 - `GET /api/admin/agent/control-plane` — full read model (catalog, agents, skills, teams, workflows, operator authority, security totals)
 - `POST|PATCH /api/admin/agent/control-plane/agents…`, `…/skills…`, `…/teams…`, `…/workflows…`
 - `POST /api/admin/agent/control-plane/authorize` — permission simulator
@@ -260,7 +263,7 @@ Full reference with request/response shapes and error codes: [docs/api.md](docs/
 
 ```
 moorCtlr/
-├── server/                     Go module (github.com/moorctl/moorctl)
+├── server/                     Go module (github.com/MoorCtrl/moorctrl)
 │   ├── main.go                 bootstrap, migrations, HTTP server
 │   ├── internal/
 │   │   ├── access/             console tabs + effective operator access
@@ -271,6 +274,7 @@ moorCtlr/
 │   │   ├── config/             environment configuration
 │   │   ├── controlplane/       pure catalog + evaluation engine
 │   │   ├── messaging/          consent-enforced messaging service + Photon delivery
+│   │   ├── orgperm/            organization team permission sets
 │   │   ├── playbook/           playbook templates, triggers, durable step engine
 │   │   ├── secret/             AES-256-GCM encryption for provider API keys
 │   │   ├── store/              PostgreSQL persistence, embedded migrations, jobs/events queues
@@ -279,13 +283,13 @@ moorCtlr/
 │   ├── Dockerfile
 │   └── go.mod
 ├── admin/                      Next.js 15 console (App Router, React 19, TS)
-│   ├── app/                    App Router pages (/, /operations, /traces, /jobs, /memory, /tools,
-│   │                           /contacts, /inbox, /approvals, /playbooks, /run, /providers, /policies, /analytics,
-│   │                           /audit, /config, /onboarding, /guide, /how-to-use)
-│   ├── components/             AppFrame + Sidebar shell, page components (pages/), RunConsole, trace-view,
-│   │                           AuditPanel, control-plane panels (incl. ProvidersPanel)
-│   ├── contexts/               AuthContext, ConsoleContext
-│   ├── lib/api.ts              typed API client
+│   ├── app/                    App Router pages (/, /login, /auth/callback, /w/[slug], /operations,
+│   │                           /traces, /jobs, /memory, /tools, /contacts, /inbox, /approvals, /playbooks,
+│   │                           /run, /providers, /policies, /analytics, /audit, /config, /onboarding,
+│   │                           /guide, /how-to-use)
+│   ├── components/             AppFrame + ConsoleShell, welcome page, onboarding, control-plane panels
+│   ├── contexts/               AuthContext, ConsoleContext, ThemeContext
+│   ├── lib/api/                typed API client modules (barrel at lib/api.ts)
 │   └── Dockerfile
 ├── docs/                       architecture, security model, API reference, screenshots
 ├── docker-compose.yml

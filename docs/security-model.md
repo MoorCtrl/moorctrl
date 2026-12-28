@@ -10,7 +10,8 @@ Neither layer can silently widen the other.
 ## 1. Operators and authentication
 
 - The first super admin is created on first start from `MOORCTL_ADMIN_EMAIL` and `MOORCTL_ADMIN_PASSWORD` (minimum 8 characters). The password is hashed with bcrypt; it is never logged or stored in plaintext. If the operator table is not empty, the bootstrap variables are ignored.
-- Passwords are verified with bcrypt. Login failures return the same generic `invalid email or password` response for unknown email, inactive account and wrong password, so accounts cannot be enumerated.
+- Accounts created from the sign-in screen without a password store an empty password hash (`has_password: false`). They sign in with just an email or username, receive a personal workspace, and are prompted to set a password after creating their named organization at step 7 of Get started. Password-protected accounts are verified with bcrypt; wrong or missing passwords are rejected.
+- Passwords are hashed with bcrypt and never stored in plaintext. Passwordless accounts have no usable password hash until the operator sets one through `POST /api/auth/password`.
 - The login endpoint is rate limited per client IP (10 failed attempts per 5 minutes, in memory). Successful login resets the counter.
 - Access tokens are HS256 JWTs with a configurable TTL (default 12 hours) and are validated with an explicit algorithm allowlist. Tokens only identify the account (`sub` / `user_id` / `email`).
 - **Authorization is never trusted from the token.** On every authenticated request the server loads the operator from the database, rejects missing or inactive accounts, and recomputes effective console access. Deactivating an operator locks them out immediately; removing a console tab takes effect on their next request.
@@ -52,19 +53,19 @@ Super admins implicitly hold every tab. Non-super-admin accounts hold the normal
 
 The console sidebar uses the same tab rules: an item is shown when the operator holds a tab accepted by the page's primary read endpoint. Mutating buttons (create/edit/run/probe/retry/replay) are disabled unless the operator holds Agent Operations, and the API enforces the same rule independently.
 
-| `POST /api/auth/login`, `POST /api/auth/signup` | public (per-IP rate limited) |
-| `POST /api/auth/switch-org`, `GET|POST /api/orgs` | any authenticated account |
+| `POST /api/auth/login`, `POST /api/auth/signup` (legacy) | public (per-IP rate limited) |
+| `POST /api/auth/switch-org`, `GET|POST /api/orgs`, `POST /api/auth/password` | any authenticated account |
 | `PATCH /api/orgs/{id}` | super admin of that organization |
 
 In addition to the route gate, every mutation handler re-checks `CanMutateControlPlane()` (defence in depth).
 
 ## 2a. Organizations and tenant isolation
 
-- **Global accounts, per-org access.** `admin_users` stores email, password hash and display name. Console tabs, super-admin status and active state live in `org_members` per organization. A token is scoped to one organization (`org_id` claim); middleware re-loads the account and that membership on every request, so deactivating a membership or removing a member takes effect on the next request.
+- **Global accounts, per-org access.** `admin_users` stores email/username, optional password hash and display name. Console tabs, super-admin status and active state live in `org_members` per organization. A token is scoped to one organization (`org_id` claim); accounts with no active membership are given a personal workspace automatically. Middleware re-loads the account and that membership on every request, so deactivating a membership or removing a member takes effect on the next request.
 - **Fail-closed scoping.** Every tenant table has `org_id`. Store methods read the organization from the request context (`store.WithOrg`) and return `ErrNoOrg` when it is missing; listings filter by `org_id`, inserts stamp it, and mutations match `id` + `org_id` so another tenant's IDs behave as 404. Background events and jobs carry `org_id`; the worker restores that context before processing, and its cross-tenant queue claim is the only query that reads across organizations.
-- **No cross-tenant leakage on creation.** Signup creates a fresh organization seeded only with the built-in skill catalog and canonical workflow (no demo data). Slugs are unique case-insensitively. Keys, provider names and workflow/agent/team/skill keys are unique per organization, not globally.
+- **No cross-tenant leakage on creation.** Creating an organization (from Get started or the API) creates a fresh organization seeded only with the built-in skill catalog and canonical workflow (no demo data). Slugs are unique case-insensitively and become the dedicated workspace link `/w/<slug>`. Keys, provider names and workflow/agent/team/skill keys are unique per organization, not globally.
 - **Membership management.** Only super admins of an organization can list, add, update or remove its members. New emails create a global account; adding an email that already has an account requires that account's current password, so an org admin cannot attach someone else's identity. The last active super admin of an organization cannot be deactivated, removed or deleted. Self-deactivation/self-deletion is rejected. Removing a member deletes the global account if it has no remaining memberships.
-- **Sessions.** `POST /api/auth/login` accepts an optional `org_id`; without it the earliest active membership is selected. `POST /api/auth/switch-org` issues a new token only for organizations where the account has an active membership. Signup and login share the per-IP failure limiter.
+- **Sessions.** `POST /api/auth/login` accepts an optional `org_id`; without it the earliest active membership is selected, and an account with no active membership is given a personal workspace. `POST /api/auth/switch-org` issues a new token only for organizations where the account has an active membership. Signup and login share the per-IP failure limiter.
 - **Audit.** Organization lifecycle actions are audited in the organization: `org.create`, `org.update`; membership changes remain `operator.create`, `operator.update`, `operator.delete`.
 
 ## 3. AI permission grants and anti-escalation
