@@ -11,6 +11,7 @@ export type WorkflowsPanelProps = {
 	reload: () => Promise<void>;
 	notify: (msg: string) => void;
 	defaultSequenceOpen?: boolean;
+	defaultTopOpen?: boolean;
 	startCreating?: boolean;
 };
 
@@ -19,12 +20,13 @@ export function useWorkflowsPanel({
 	reload,
 	notify,
 	defaultSequenceOpen,
+	defaultTopOpen,
 	startCreating
 }: WorkflowsPanelProps) {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const returnToOnboarding = hasOnboardingWorkflowReturn(searchParams);
-	const draft = useWorkflowDraft(overview, searchParams, {defaultSequenceOpen});
+	const draft = useWorkflowDraft(overview, searchParams, {defaultSequenceOpen, defaultTopOpen});
 	const actions = useWorkflowActions({
 		reload,
 		notify,

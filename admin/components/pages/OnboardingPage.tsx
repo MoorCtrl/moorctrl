@@ -192,7 +192,8 @@ export function OnboardingPage() {
               overview={overview}
               reload={reload}
               notify={notify}
-              defaultSequenceOpen
+              defaultSequenceOpen={false}
+              defaultTopOpen={false}
               startCreating={overview.workflows.length === 0}
             />
           </StepCard>

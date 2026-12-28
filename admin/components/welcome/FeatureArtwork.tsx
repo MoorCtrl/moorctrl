@@ -6,7 +6,8 @@ export type FeatureArtKind =
   | "memory"
   | "tools"
   | "governance"
-  | "traces";
+  | "traces"
+  | "imessage";
 
 const INK = "var(--theme-text)";
 const INK2 = "var(--theme-text-2)";
@@ -545,6 +546,93 @@ function TracesArtwork() {
   );
 }
 
+function ImessageArtwork() {
+  const steps = [
+    { x: 44, y: 116, kind: "TRIGGER", title: "Inbound iMessage", step: "01 · LISTEN", color: INFO },
+    { x: 186, y: 116, kind: "AI AGENT", title: "Support Agent", step: "04 · RESEARCH", color: SUCCESS },
+    { x: 44, y: 206, kind: "GATE", title: "Approval gate", step: "09 · APPROVE", color: WARNING },
+    { x: 186, y: 206, kind: "ACTION", title: "Send reply", step: "10 · EXECUTE", color: ACCENT },
+  ];
+  return (
+    <ArtFrame
+      id="art-imessage"
+      label="Workflow from an inbound iMessage through an agent and approval gate to an approved reply"
+    >
+      <Txt x={28} y={30} size={9} mono fill={CYAN} spacing="1.4" weight={600}>
+        FROM WORKFLOW TO IMESSAGE
+      </Txt>
+      <Txt x={28} y={57} size={19} fill={INK} weight={600}>
+        Approval-gated reply
+      </Txt>
+      <circle cx={462} cy={51} r={3} fill={SUCCESS} />
+      <Txt x={472} y={55} size={9.5} mono fill={SUCCESS} spacing="1">
+        REPLY SENT
+      </Txt>
+
+      <rect x={28} y={78} width={504} height={254} fill={SURF2} stroke={LINE} />
+      <Txt x={44} y={102} size={8.5} mono fill={MUTED} spacing="1">
+        WORKFLOW SEQUENCE
+      </Txt>
+
+      {steps.map(step => (
+        <g key={step.step}>
+          <rect x={step.x} y={step.y} width={118} height={66} fill={SURF} stroke={tint(step.color, 46)} />
+          <rect x={step.x} y={step.y} width={3} height={66} fill={step.color} />
+          <Txt x={step.x + 12} y={step.y + 20} size={8} mono fill={step.color} spacing="0.8" weight={600}>
+            {step.kind}
+          </Txt>
+          <Txt x={step.x + 12} y={step.y + 39} size={11.5} fill={INK} weight={600}>
+            {step.title}
+          </Txt>
+          <Txt x={step.x + 12} y={step.y + 54} size={8} mono fill={MUTED}>
+            {step.step}
+          </Txt>
+        </g>
+      ))}
+
+      <line x1={162} y1={149} x2={186} y2={149} stroke={MUTED} strokeWidth={1.4} />
+      <polygon points="184,145 191,149 184,153" fill={MUTED} />
+      <path d="M245 182 V194 H103 V206" fill="none" stroke={MUTED} strokeWidth={1.4} />
+      <polygon points="99,204 103,210 107,204" fill={MUTED} />
+      <line x1={162} y1={239} x2={186} y2={239} stroke={MUTED} strokeWidth={1.4} />
+      <polygon points="184,235 191,239 184,243" fill={MUTED} />
+      <line x1={304} y1={239} x2={324} y2={239} stroke={ACCENT} strokeWidth={1.4} />
+      <polygon points="322,235 329,239 322,243" fill={ACCENT} />
+
+      <Txt x={44} y={313} size={9.5} fill={MUTED}>
+        Inbound text · agent draft · human approval · iMessage sent
+      </Txt>
+
+      <rect x={326} y={94} width={190} height={222} fill={SURF} stroke={LINE} />
+      <Txt x={340} y={116} size={8.5} mono fill={SUCCESS} spacing={1} weight={600}>
+        IMESSAGE
+      </Txt>
+      <Txt x={502} y={116} size={8} mono fill={MUTED} anchor="end" spacing={0.8}>
+        PHOTON
+      </Txt>
+      <line x1={340} y1={126} x2={502} y2={126} stroke={LINE} />
+
+      <rect x={340} y={140} width={112} height={36} fill={SURF2} stroke={LINE} />
+      <Txt x={350} y={162} size={10.5} fill={INK2}>
+        Where is my order?
+      </Txt>
+      <rect x={380} y={190} width={122} height={36} fill={tint(ACCENT, 18)} stroke={tint(ACCENT, 42)} />
+      <Txt x={390} y={212} size={10.5} fill={INK} weight={600}>
+        It ships today.
+      </Txt>
+      <rect x={380} y={238} width={122} height={30} fill={tint(SUCCESS, 14)} stroke={tint(SUCCESS, 36)} />
+      <Txt x={390} y={257} size={9.5} fill={SUCCESS} weight={600}>
+        Tracking sent.
+      </Txt>
+
+      <Check x={340} y={282} color={SUCCESS} />
+      <Txt x={360} y={291} size={9.5} fill={INK2}>
+        Approved by a human
+      </Txt>
+    </ArtFrame>
+  );
+}
+
 const ARTWORKS: Record<FeatureArtKind, () => ReactNode> = {
   agents: AgentsArtwork,
   workflows: WorkflowArtwork,
@@ -552,6 +640,7 @@ const ARTWORKS: Record<FeatureArtKind, () => ReactNode> = {
   tools: ToolsArtwork,
   governance: GovernanceArtwork,
   traces: TracesArtwork,
+  imessage: ImessageArtwork,
 };
 
 export function FeatureArtwork({ kind }: { kind: FeatureArtKind }) {

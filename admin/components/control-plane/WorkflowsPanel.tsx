@@ -17,18 +17,21 @@ type Props = {
 	overview: ControlPlaneOverview;
 	reload: () => Promise<void>;
 	notify: (msg: string) => void;
-	/** Open the sequence canvas by default (used when embedded in Get started). */
+	/** Open the sequence canvas by default. */
 	defaultSequenceOpen?: boolean;
+	/** Open the top workflow accordion by default (true unless embedded collapsed). */
+	defaultTopOpen?: boolean;
 	/** Open the New workflow form immediately (used when there are no workflows yet). */
 	startCreating?: boolean;
 };
 
-export function WorkflowsPanel({overview, reload, notify, defaultSequenceOpen, startCreating}: Props) {
+export function WorkflowsPanel({overview, reload, notify, defaultSequenceOpen, defaultTopOpen, startCreating}: Props) {
 	const {draft, actions, returnToOnboarding} = useWorkflowsPanel({
 		overview,
 		reload,
 		notify,
 		defaultSequenceOpen,
+		defaultTopOpen,
 		startCreating
 	});
 	const {selected, catalog, canMutate} = draft;

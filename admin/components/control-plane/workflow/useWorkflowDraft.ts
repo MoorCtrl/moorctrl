@@ -27,14 +27,14 @@ type SearchParamsLike = {get: (name: string) => string | null};
 export function useWorkflowDraft(
 	overview: ControlPlaneOverview,
 	searchParams: SearchParamsLike,
-	opts?: {defaultSequenceOpen?: boolean}
+	opts?: {defaultSequenceOpen?: boolean; defaultTopOpen?: boolean}
 ) {
 	const {catalog, operator} = overview;
 	const canMutate = operator.can_mutate;
 	const sectionParam = searchParams.get('section') || '';
 
 	const [selectedID, setSelectedID] = useState(overview.workflows[0]?.id || '');
-	const [topOpen, setTopOpen] = useState(true);
+	const [topOpen, setTopOpen] = useState(opts?.defaultTopOpen ?? true);
 	const [openAccordion, setOpenAccordion] = useState<string>(() =>
 		isAccordionSection(sectionParam)
 			? sectionParam

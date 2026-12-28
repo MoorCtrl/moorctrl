@@ -122,6 +122,13 @@ const FEATURES: {
     body: "Inspect every run with spans, tool calls, tokens and cost. Jobs retry, events replay and every mutation keeps a before-and-after audit snapshot.",
     art: "traces",
   },
+  {
+    icon: MessageSquare,
+    tone: "green",
+    title: "From Workflow to iMessage",
+    body: "An inbound iMessage starts a workflow, an agent drafts the reply and Photon sends it after approval.",
+    art: "imessage",
+  },
 ];
 
 const STEPS = [
