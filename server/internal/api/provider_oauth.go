@@ -25,7 +25,7 @@ const (
 )
 
 // localProviderTarget is one well-known local OpenAI-compatible server that
-// moorCtlr can detect automatically (no API key required).
+// moorctrl can detect automatically (no API key required).
 type localProviderTarget struct {
 	Preset  string
 	Name    string

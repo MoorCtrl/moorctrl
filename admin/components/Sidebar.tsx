@@ -51,7 +51,7 @@ function SidebarBrand({onClose}: {onClose?: () => void}) {
 				</span>
 				<span className="min-w-0">
 					<span className="block font-mono text-sm font-bold uppercase leading-tight tracking-[0.1em] sm:text-lg">
-						<span className="text-accent">moor</span>Ctlr
+						<span className="text-accent">moor</span>ctrl
 					</span>
 					<span className="mt-0.5 block font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-text-muted sm:text-base">
 						Agent Console

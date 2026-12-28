@@ -114,7 +114,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg-primary text-sm text-text-muted sm:text-base">
-        Loading moorCtlr…
+        Loading moorctrl…
       </div>
     );
   }

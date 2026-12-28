@@ -32,7 +32,7 @@ export function ChannelRowCard({
           <Badge tone="var(--tone-amber-strong)">not default</Badge>
         )}
         {managed ? (
-          <Badge tone="var(--tone-teal)">moorCtlr-hosted</Badge>
+          <Badge tone="var(--tone-teal)">moorctrl-hosted</Badge>
         ) : (
           <Badge tone="#a78bfa">Photon</Badge>
         )}
@@ -89,7 +89,7 @@ export function ChannelRowCard({
       {managed ? (
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] leading-snug text-text-muted sm:mt-1.5 sm:gap-2 sm:text-base">
           <span>
-            Managed by moorCtlr · self-hosted Photon
+            Managed by moorctrl · self-hosted Photon
             {sharedNumber ? ` · shared number ${sharedNumber}` : ""}
           </span>
           <span>

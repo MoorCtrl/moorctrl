@@ -1,4 +1,4 @@
-// Package api exposes the moorCtlr HTTP JSON API: operator authentication, the
+// Package api exposes the moorctrl HTTP JSON API: operator authentication, the
 // control-plane read/write surface, the permission simulator, the agent run
 // endpoint, telemetry and operator management.
 package api

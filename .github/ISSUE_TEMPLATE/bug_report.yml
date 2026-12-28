@@ -1,11 +1,11 @@
 name: Bug report
-description: Report a reproducible bug in moorCtlr
+description: Report a reproducible bug in moorctrl
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve moorCtlr. Do not include secrets, API keys, real customer data or security vulnerabilities in public issues. Report vulnerabilities privately per SECURITY.md.
+        Thanks for helping improve moorctrl. Do not include secrets, API keys, real customer data or security vulnerabilities in public issues. Report vulnerabilities privately per SECURITY.md.
   - type: textarea
     id: description
     attributes:

@@ -77,7 +77,7 @@ const NODES: SequenceNodeData[] = [
     step: "11 LEARN",
     tag: "STAGE",
     body: ["Saves memory, spans and", "an audit-ready trace"],
-    owner: "OWNER · MOORCTLR",
+    owner: "OWNER · MOORCTRL",
   },
 ];
 

@@ -1,5 +1,5 @@
 // Package auth provides password hashing and HS256 JWT access tokens for the
-// moorCtlr admin console.
+// moorctrl admin console.
 package auth
 
 import (

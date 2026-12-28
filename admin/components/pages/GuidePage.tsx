@@ -23,7 +23,7 @@ export function GuidePage() {
       <PageHeader
         icon={<BookOpen size={19} />}
         title="Framework Guide"
-        subtitle="How moorCtlr composes providers, agents, permissions, workflow sequences, the runtime, memory, traces and background queues. Everything here is implemented in the open-source server in this repository."
+        subtitle="How moorctrl composes providers, agents, permissions, workflow sequences, the runtime, memory, traces and background queues. Everything here is implemented in the open-source server in this repository."
         badge={<Badge tone="var(--tone-blue-bright)">{overview.policy_version}</Badge>}
       />
 
@@ -83,7 +83,7 @@ export function GuidePage() {
           <div className={GRID_TEXT}>
             <div>Request validated → control plane re-authorized → provider connection resolved → tools filtered by effective permissions → context assembled (agent definition, effective skills, guardrails, available tools, relevant facts, last 12 session turns) → bounded model/tool loop → assistant turn stored → trace finished with tokens and estimated cost.</div>
             <div>A tool the agent is not permitted to use is never offered to the model; if the model asks anyway, the call is refused and recorded as a failed span.</div>
-            <div>External capabilities (<code>message.send</code>, <code>content.publish</code>, <code>workflow.execute</code>) are governance definitions: moorCtlr stores and evaluates them in policy checks, but connect your own executor and approval gate to act on them.</div>
+            <div>External capabilities (<code>message.send</code>, <code>content.publish</code>, <code>workflow.execute</code>) are governance definitions: moorctrl stores and evaluates them in policy checks, but connect your own executor and approval gate to act on them.</div>
             <div>Tool access is summarized in <Link href="/tools" className={LINK}>Tool Registry</Link>.</div>
           </div>
         </Panel>

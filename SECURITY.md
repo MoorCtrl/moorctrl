@@ -1,6 +1,6 @@
 # Security Policy
 
-moorCtlr is a control plane for AI agents, so its security model is part of the product. We welcome reports of vulnerabilities and design weaknesses.
+moorctrl is a control plane for AI agents, so its security model is part of the product. We welcome reports of vulnerabilities and design weaknesses.
 
 ## Reporting a vulnerability
 
@@ -32,7 +32,7 @@ You can expect an acknowledgement within a few days. Please give us a reasonable
 
 ## Known limitations
 
-- **Execution scope.** moorCtlr sends SMS/iMessage through Photon channels and calls operator-connected HTTP/MCP tools with the guardrails above. It does not publish content or run arbitrary external workflows — `content.publish` and `workflow.execute` remain governance definitions for your own executor and approval gate. Delivery receipts from Photon, quiet hours and SMS compliance rules beyond STOP/START keywords are not implemented; operators are responsible for consent records and applicable messaging regulations.
+- **Execution scope.** moorctrl sends SMS/iMessage through Photon channels and calls operator-connected HTTP/MCP tools with the guardrails above. It does not publish content or run arbitrary external workflows — `content.publish` and `workflow.execute` remain governance definitions for your own executor and approval gate. Delivery receipts from Photon, quiet hours and SMS compliance rules beyond STOP/START keywords are not implemented; operators are responsible for consent records and applicable messaging regulations.
 - **Connected tools.** Custom HTTP and MCP tools have no per-call human approval queue; they rely on AI permission grants, agent autonomy and team guardrails. Only remote MCP servers over Streamable HTTP with static header authentication are supported (stdio servers are not launched and MCP OAuth is not implemented).
 - **Process isolation.** The built-in runtime executes model-requested tools in-process with the server's network identity. Tenant isolation is enforced in the store, API and worker contexts, not by sandboxing each agent or organization. Run it in an isolated network if you need stronger isolation.
 - **Browser sessions.** Sessions are stored in `localStorage` and sent as `Authorization: Bearer` headers. Serve the console and API over HTTPS in production.

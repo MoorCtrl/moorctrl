@@ -35,7 +35,7 @@ export function CommandCentre() {
       <PageHeader
         icon={<LayoutDashboard size={19} />}
         title="Command Centre"
-        subtitle="Live operational state for moorCtlr: runtime, model providers, agents, workflow sequences, memory, jobs and events."
+        subtitle="Live operational state for moorctrl: runtime, model providers, agents, workflow sequences, memory, jobs and events."
         badge={
           <span
             className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[11px] font-bold leading-none sm:px-2 sm:py-1 sm:text-sm ${

@@ -40,7 +40,7 @@ func BuildSystemPrompt(in PromptInput) string {
 	if name == "" {
 		name = "Agent"
 	}
-	fmt.Fprintf(&b, "You are %s, an AI agent registered in moorCtlr", name)
+	fmt.Fprintf(&b, "You are %s, an AI agent registered in moorctrl", name)
 	if key := strings.TrimSpace(in.AgentKey); key != "" {
 		fmt.Fprintf(&b, " (key: %s)", key)
 	}

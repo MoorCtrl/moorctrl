@@ -64,7 +64,7 @@ export function useConnectChannel({
   }, []);
 
   const resetForm = useCallback(() => {
-    setName(managed ? "moorCtlr SMS / iMessage" : "Photon");
+    setName(managed ? "moorctrl SMS / iMessage" : "Photon");
     setProjectID("");
     setAPIKey("");
     setWebhookSecret("");
@@ -104,11 +104,11 @@ export function useConnectChannel({
       if (effectiveManaged) {
         if (!effectiveManagedReady)
           throw new Error(
-            "moorCtlr-hosted SMS / iMessage is not configured on this server yet."
+            "moorctrl-hosted SMS / iMessage is not configured on this server yet."
           );
         const payload: ChannelInput = {
           provider: "photon",
-          name: "moorCtlr SMS / iMessage",
+          name: "moorctrl SMS / iMessage",
           capabilities: ["imessage", "sms"],
           is_default: channels.length === 0
         };

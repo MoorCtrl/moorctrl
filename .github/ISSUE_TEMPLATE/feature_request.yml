@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement or new capability for moorCtlr
+description: Suggest an improvement or new capability for moorctrl
 labels: [enhancement]
 body:
   - type: textarea

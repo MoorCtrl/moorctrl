@@ -226,7 +226,7 @@ export function TeamStepCard({
 								}}
 								disabled={personBusy || removeBusy !== ''}
 								aria-expanded={personFormOpen}
-								title="Add a teammate who can text your moorCtlr line"
+								title="Add a teammate who can text your moorctrl line"
 							>
 								<UserPlus size={12} aria-hidden="true" />
 								{personFormOpen && editingID === null ? 'Close' : 'Add member'}

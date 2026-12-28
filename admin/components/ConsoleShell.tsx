@@ -51,7 +51,7 @@ export function ConsoleShell({
               <BrandMark size={15} />
             </span>
             <span className="truncate font-mono text-sm font-bold uppercase leading-none tracking-[0.1em] sm:text-base">
-              <span className="text-accent">moor</span>Ctlr
+              <span className="text-accent">moor</span>ctrl
             </span>
           </Link>
         </header>

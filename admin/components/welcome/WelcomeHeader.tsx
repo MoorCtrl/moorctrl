@@ -13,7 +13,7 @@ export function WelcomeBrand({ withTagline = true }: { withTagline?: boolean }) 
   return (
     <Link
       href="/"
-      aria-label="moorCtlr home"
+      aria-label="moorctrl home"
       className="inline-flex shrink-0 items-center gap-2.5 text-pg-ink no-underline"
     >
       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center bg-[image:var(--theme-accent-grad)] text-white shadow-[0_6px_18px_rgba(79,70,229,0.28)] dark:shadow-[0_6px_18px_rgba(99,102,241,0.35)]">
@@ -21,7 +21,7 @@ export function WelcomeBrand({ withTagline = true }: { withTagline?: boolean }) 
       </span>
       <span className="flex flex-col leading-none">
         <span className="text-[17px] font-semibold tracking-tight sm:text-lg">
-          <span className="text-theme-accent">moor</span>Ctlr
+          <span className="text-theme-accent">moor</span>ctrl
         </span>
         {withTagline && (
           <span className="mt-1 hidden font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-pg-muted sm:block">

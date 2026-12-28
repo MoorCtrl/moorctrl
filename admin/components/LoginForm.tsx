@@ -107,7 +107,7 @@ export function LoginForm() {
         Sign in
       </h1>
       <p className="auth-sub m-0 mb-3 text-xs leading-snug text-lp-muted sm:mb-4 sm:text-lg sm:leading-relaxed">
-        Sign in to your moorCtlr agent console.
+        Sign in to your moorctrl agent console.
       </p>
 
       {error && (

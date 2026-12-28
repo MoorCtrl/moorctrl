@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "moorCtlr · Agent Console",
+  title: "moorctrl · Agent Console",
   description: "Open-source control plane for AI agents: providers, agents, skills, teams, workflows, AI permissions, traces, jobs and events.",
 };
 

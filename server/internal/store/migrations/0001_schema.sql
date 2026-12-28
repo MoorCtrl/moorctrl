@@ -1,4 +1,4 @@
--- moorCtlr core schema: operators, agent control plane, audit trail, runtime
+-- moorctrl core schema: operators, agent control plane, audit trail, runtime
 -- traces, conversation turns and durable facts.
 --
 -- Security model notes:

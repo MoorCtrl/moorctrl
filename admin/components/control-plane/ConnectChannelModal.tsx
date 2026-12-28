@@ -62,14 +62,14 @@ export function ConnectChannelModal({
           <p className="mb-0 mt-0.5 text-xs leading-snug text-text-muted sm:text-base sm:leading-normal">
             {managedView ? (
               <>
-                moorCtlr hosts SMS / iMessage for you. No provider API key needed.
+                moorctrl hosts SMS / iMessage for you. No provider API key needed.
                 Enable your channel and your AI agents can text customers.
                 {sharedNumber ? (
                   <>
                     {" "}
                     Text{" "}
                     <strong className="text-text-secondary">{sharedNumber}</strong>{" "}
-                    to reach the shared moorCtlr line.
+                    to reach the shared moorctrl line.
                   </>
                 ) : null}
               </>
@@ -77,7 +77,7 @@ export function ConnectChannelModal({
               <>
                 Connect a{" "}
                 <strong className="text-text-secondary">Photon</strong> project
-                and moorCtlr can send and receive iMessage, SMS/RCS, WhatsApp,
+                and moorctrl can send and receive iMessage, SMS/RCS, WhatsApp,
                 Telegram and email for your agents. API keys and webhook signing
                 secrets are encrypted at rest and never returned.
               </>
@@ -151,7 +151,7 @@ export function ConnectChannelModal({
             )}
             {!ctrl.effectiveManagedReady ? (
               <Notice tone="warning">
-                moorCtlr-hosted SMS / iMessage is not configured on this server
+                moorctrl-hosted SMS / iMessage is not configured on this server
                 yet.
               </Notice>
             ) : ctrl.channels.length > 0 ? (
@@ -171,17 +171,17 @@ export function ConnectChannelModal({
                 </div>
                 <div className="border border-border bg-tint-strong px-2 py-2 sm:px-3 sm:py-3">
                   <div className="text-xs font-semibold leading-snug text-text-primary sm:text-base">
-                    moorCtlr-hosted SMS / iMessage
+                    moorctrl-hosted SMS / iMessage
                   </div>
                   <p className="mb-0 mt-0.5 text-xs leading-snug text-text-muted sm:mt-1 sm:text-base sm:leading-relaxed">
                     No Photon project ID, API key or webhook to configure.
-                    moorCtlr runs the messaging bridge for you so your AI agents
+                    moorctrl runs the messaging bridge for you so your AI agents
                     can send and receive iMessage and SMS. The first channel
                     becomes the default.
                   </p>
                   {sharedNumber && (
                     <p className="mb-0 mt-1 text-xs leading-snug text-text-primary sm:mt-1.5 sm:text-base sm:leading-relaxed">
-                      Shared moorCtlr line:{" "}
+                      Shared moorctrl line:{" "}
                       <strong className="font-mono">{sharedNumber}</strong>
                     </p>
                   )}

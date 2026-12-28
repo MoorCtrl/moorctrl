@@ -531,7 +531,7 @@ function WelcomeFooter() {
 
       <div className={`${SECTION} pb-4`}>
         <div className="flex flex-col gap-1.5 text-xs text-pg-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>© {year} moorCtlr · Open-source control plane for AI agents</span>
+          <span>© {year} moorctrl · Open-source control plane for AI agents</span>
           <span className="font-mono text-[10px] uppercase tracking-[0.12em]">MIT License</span>
         </div>
       </div>

@@ -14,13 +14,13 @@ export function AuthBrand() {
     <Link
       href="/"
       className="lp-brand inline-flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-lp-ink sm:gap-[9px] sm:text-xl"
-      aria-label="moorCtlr home"
+      aria-label="moorctrl home"
     >
       <span className="lp-brand-mark inline-flex h-7 w-7 shrink-0 items-center justify-center bg-[linear-gradient(140deg,#0891b2_0%,#4f46e5_100%)] text-white shadow-[0_6px_16px_rgba(79,70,229,0.28)] dark:bg-[linear-gradient(140deg,#06b6d4_0%,#6366f1_100%)] dark:shadow-[0_6px_18px_rgba(99,102,241,0.35)] sm:h-8 sm:w-8">
         <BrandMark size={19} />
       </span>
       <span className="truncate">
-        <span className="text-lp-iris">moor</span>Ctlr
+        <span className="text-lp-iris">moor</span>ctrl
       </span>
     </Link>
   );

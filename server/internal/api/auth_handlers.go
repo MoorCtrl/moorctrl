@@ -164,7 +164,7 @@ func personalWorkspaceName(user *store.AdminUser) string {
 		}
 	}
 	if name == "" {
-		name = "moorCtlr"
+		name = "moorctrl"
 	}
 	return truncateRunes(name, 80-len(suffix)) + suffix
 }

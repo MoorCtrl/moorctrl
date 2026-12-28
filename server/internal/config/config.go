@@ -1,4 +1,4 @@
-// Package config loads moorCtlr server configuration from the environment.
+// Package config loads moorctrl server configuration from the environment.
 // Every setting is optional in development; production mode fails closed when
 // a stable JWT secret is missing.
 package config

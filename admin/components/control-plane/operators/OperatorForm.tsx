@@ -68,7 +68,7 @@ export function OperatorForm({ ctrl }: { ctrl: OperatorsController }) {
           hint={
             editing
               ? "Leave blank to keep the current password. Minimum 8 characters."
-              : "Minimum 8 characters. For an existing moorCtlr account, enter its current password to add it to this organization."
+              : "Minimum 8 characters. For an existing moorctrl account, enter its current password to add it to this organization."
           }
         >
           <TextInput

@@ -1,4 +1,4 @@
-# moorCtlr
+# moorctrl
 
 ### [🚀 Open the live app → moorctrl.rezn8.ai](https://moorctrl.rezn8.ai)
 
@@ -24,7 +24,7 @@
 
 | | |
 | --- | --- |
-| <img src="docs/screenshots/overview.png" alt="moorCtlr Command Centre" width="100%"><br>**Command Centre** — runtime health, providers, agents, workflows, approvals and recent activity in one view. | <img src="docs/screenshots/workflow-overview.png" alt="Workflow overview" width="100%"><br>**Workflow overview** — publish checks, assignment, signals summary and version history for a workflow. |
+| <img src="docs/screenshots/overview.png" alt="moorctrl Command Centre" width="100%"><br>**Command Centre** — runtime health, providers, agents, workflows, approvals and recent activity in one view. | <img src="docs/screenshots/workflow-overview.png" alt="Workflow overview" width="100%"><br>**Workflow overview** — publish checks, assignment, signals summary and version history for a workflow. |
 | <img src="docs/screenshots/workflows.png" alt="Visual workflow sequence" width="100%"><br>**Workflows & Sequences** — compose stages, agents, teams and approval gates on a visual canvas. | <img src="docs/screenshots/workflow-signals.png" alt="Workflow Signals" width="100%"><br>**Signals** — choose which inbound events a workflow listens for and inspect recent signal telemetry. |
 | <img src="docs/screenshots/tools.png" alt="Tool Registry" width="100%"><br>**Tool Registry** — inspect built-in tools and connect custom HTTP tools or remote MCP servers. | <img src="docs/screenshots/playbooks.png" alt="Playbooks" width="100%"><br>**Playbooks** — install starter templates, run sequences and follow durable playbook runs. |
 | <img src="docs/screenshots/onboarding.png" alt="Get started" width="100%"><br>**Get started** — the seven-step setup wizard for model connections, channels, team, contacts and organizations. | <img src="docs/screenshots/providers.png" alt="Model Providers" width="100%"><br>**Model Providers** — connect any OpenAI-compatible or Anthropic endpoint, discover models and probe health. |
@@ -52,7 +52,7 @@ Open **http://localhost:3000** and sign in. New accounts can use any email or us
 Copy this into Claude Code, Codex, Cursor or another coding agent:
 
 ```text
-Clone https://github.com/MoorCtrl/moorctrl, read README.md and docs/configuration.md, then set up and run moorCtlr locally with Docker Compose. Create .env from .env.example, generate strong MOORCTL_JWT_SECRET and MOORCTL_SECRET_KEY values, keep the local bootstrap login User123 / Password123, and start `docker compose up --build -d`. Wait for http://localhost:8080/api/health to return ok, verify http://localhost:3000 loads, and report the URLs, credentials and any blockers. Do not commit .env or secrets.
+Clone https://github.com/MoorCtrl/moorctrl, read README.md and docs/configuration.md, then set up and run moorctrl locally with Docker Compose. Create .env from .env.example, generate strong MOORCTL_JWT_SECRET and MOORCTL_SECRET_KEY values, keep the local bootstrap login User123 / Password123, and start `docker compose up --build -d`. Wait for http://localhost:8080/api/health to return ok, verify http://localhost:3000 loads, and report the URLs, credentials and any blockers. Do not commit .env or secrets.
 ```
 
 ## Local development
@@ -84,4 +84,4 @@ CI runs `go vet`, Go tests with PostgreSQL, the Next.js type-check and productio
 
 ## Security & license
 
-Report vulnerabilities privately per [SECURITY.md](SECURITY.md); see [docs/security-model.md](docs/security-model.md) for the threat model and deployment checklist. [MIT](LICENSE) © moorCtlr contributors.
+Report vulnerabilities privately per [SECURITY.md](SECURITY.md); see [docs/security-model.md](docs/security-model.md) for the threat model and deployment checklist. [MIT](LICENSE) © moorctrl contributors.

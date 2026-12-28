@@ -53,7 +53,7 @@ export function SecurityPanel({
 
       <Panel
         title="Your operator authority"
-        subtitle="Console tabs decide what people can do in moorCtlr. AI permissions are bounded by what your own console access can grant."
+        subtitle="Console tabs decide what people can do in moorctrl. AI permissions are bounded by what your own console access can grant."
         right={
           <Badge
             tone={

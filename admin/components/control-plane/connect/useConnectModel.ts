@@ -267,7 +267,7 @@ export function useConnectModel({
       url.searchParams.set("code_challenge", challenge);
       url.searchParams.set("code_challenge_method", "S256");
       url.searchParams.set("state", state);
-      url.searchParams.set("key_label", "moorCtlr");
+      url.searchParams.set("key_label", "moorctrl");
       window.location.href = url.toString();
     } catch (e: unknown) {
       setRowError(extractErr(e));

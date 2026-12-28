@@ -466,7 +466,7 @@ func TestProviderConnectionsAndRuns(t *testing.T) {
 		firstMsg.Model != "claude-sonnet-4-test" || firstMsg.MaxTokens != 1500 {
 		t.Fatalf("unexpected anthropic messages request metadata: %+v", firstMsg)
 	}
-	if !strings.Contains(firstMsg.System, "You are Analyst, an AI agent registered in moorCtlr") {
+	if !strings.Contains(firstMsg.System, "You are Analyst, an AI agent registered in moorctrl") {
 		t.Fatalf("anthropic system prompt missing agent identity: %.120q", firstMsg.System)
 	}
 	toolFound := false

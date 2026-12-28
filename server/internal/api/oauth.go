@@ -24,7 +24,7 @@ import (
 
 // OAuth login uses a Google authorization-code flow:
 // the provider callback creates a single-use, short-lived login code and
-// redirects back to the console, which exchanges it for a moorCtlr session via
+// redirects back to the console, which exchanges it for a moorctrl session via
 // POST /api/auth/oauth/exchange. Session tokens never appear in a URL.
 const (
 	oauthStateCookie    = "moorctl_oauth_state"
@@ -354,7 +354,7 @@ func oauthWorkspaceName(identity oauthIdentity) string {
 	}
 	name = truncateRunes(name, 80-len(" Workspace"))
 	if name == "" {
-		return "moorCtlr Workspace"
+		return "moorctrl Workspace"
 	}
 	return name + " Workspace"
 }
@@ -435,7 +435,7 @@ func (s *Server) finishOAuthLogin(w http.ResponseWriter, r *http.Request, provid
 		switch {
 		case errors.Is(err, errOAuthEmailRequired):
 			log.Printf("[oauth] %s callback: new account has no email address", provider)
-			writeErr(w, http.StatusConflict, "The provider did not share an email address, so a new moorCtlr account cannot be created.")
+			writeErr(w, http.StatusConflict, "The provider did not share an email address, so a new moorctrl account cannot be created.")
 		case errors.Is(err, errOAuthInvalidEmail):
 			log.Printf("[oauth] %s callback: provider returned an invalid email address", provider)
 			writeErr(w, http.StatusBadGateway, "The provider returned an invalid email address.")

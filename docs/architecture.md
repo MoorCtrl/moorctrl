@@ -1,9 +1,9 @@
 # Architecture
 
-moorCtlr is a small monorepo with two deployables and no proprietary or heavy infrastructure dependencies:
+moorctrl is a small monorepo with two deployables and no proprietary or heavy infrastructure dependencies:
 
 ```
-moorCtlr/
+moorctrl/
 ├── server/                 Go API + control plane + runtime (single binary)
 │   ├── main.go             bootstrap, migrations, HTTP server
 │   └── internal/
@@ -172,7 +172,7 @@ Playbooks (`server/internal/playbook`, `admin/components/pages/PlaybooksPage.tsx
 
 ## Background worker: events → jobs → provider health
 
-moorCtlr keeps its queues in PostgreSQL and processes them in-process — no broker, cron or sidecar.
+moorctrl keeps its queues in PostgreSQL and processes them in-process — no broker, cron or sidecar.
 
 1. **Events** are recorded before side effects. Provider create/update/delete append `provider.created`, `provider.updated` and `provider.deleted`; runtime runs append `agent.run.completed` or `agent.run.failed` (payloads carry usage numbers under `usage`, never prompt or response text).
 2. **Processing.** Every `MOORCTL_WORKER_INTERVAL_SECONDS` (default 5s) the worker claims due events (`FOR UPDATE SKIP LOCKED`), handles them, marks them `processed`, or schedules a retry with backoff (`failed` → `dead` after `max_attempts`). Provider lifecycle events and `agent.run.failed` enqueue a deduplicated `provider.probe` job for the affected connection.

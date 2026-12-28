@@ -1,5 +1,5 @@
 // Package tools contains the tool registry and the safe built-in tools exposed
-// to the moorCtlr agent runtime. Every tool declares the AI permissions it
+// to the moorctrl agent runtime. Every tool declares the AI permissions it
 // requires; the runtime only offers a tool when the agent's effective
 // permissions include all of them.
 package tools

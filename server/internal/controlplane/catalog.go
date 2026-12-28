@@ -1,5 +1,5 @@
 // Package controlplane holds the static catalogs and pure evaluation rules for
-// the moorCtlr agent control plane.
+// the moorctrl agent control plane.
 //
 // The catalog is the single source of truth shared by the HTTP handlers, the
 // admin console, seeded database rows and the permission simulator:

@@ -1,4 +1,4 @@
--- moorCtlr OAuth login: federated identities linked to operator accounts and
+-- moorctrl OAuth login: federated identities linked to operator accounts and
 -- single-use, short-lived login codes handed to the browser console after a
 -- provider callback. Secrets never live in the redirect URL.
 

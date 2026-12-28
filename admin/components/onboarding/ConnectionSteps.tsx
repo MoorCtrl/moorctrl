@@ -65,16 +65,16 @@ export function ChannelStepCard({ step, view, open, onToggle, canMutate, managed
       title={step.title}
       done={step.done}
       description={managed
-        ? "Enable moorCtlr-hosted SMS / iMessage so customers can text your AI agents and trigger playbooks. No provider API key needed. moorCtlr runs the messaging bridge for you."
+        ? "Enable moorctrl-hosted SMS / iMessage so customers can text your AI agents and trigger playbooks. No provider API key needed. moorctrl runs the messaging bridge for you."
         : "Connect your Photon project right here: paste your project ID and project API key (plus the webhook signing secret if you have one). Copy the generated webhook URL into Photon so inbound texts arrive and trigger your playbooks."}
     >
       <div className="grid min-w-0 gap-1.5 sm:gap-2">
         {managed && view.shared_number && (
           <div className="min-w-0 border border-border bg-bg-primary px-2 py-1.5 sm:px-2.5 sm:py-2">
-            <div className="font-mono text-[9px] font-medium uppercase tracking-wider text-text-muted sm:text-base">moorCtlr SMS / iMessage line</div>
+            <div className="font-mono text-[9px] font-medium uppercase tracking-wider text-text-muted sm:text-base">moorctrl SMS / iMessage line</div>
             <div className="mt-0.5 break-words font-mono text-xs font-semibold text-text-primary sm:text-base">{view.shared_number}</div>
             <div className="mt-0.5 text-[10px] font-medium leading-snug text-text-secondary sm:text-base sm:leading-normal">
-              Text this number from your phone to reach your agents on the shared moorCtlr line.
+              Text this number from your phone to reach your agents on the shared moorctrl line.
             </div>
           </div>
         )}
@@ -97,7 +97,7 @@ export function ChannelStepCard({ step, view, open, onToggle, canMutate, managed
               {managed
                 ? managedReady
                   ? "No Photon API key needed. Enable SMS / iMessage in one click."
-                  : "moorCtlr-hosted SMS / iMessage is not configured on this server yet."
+                  : "moorctrl-hosted SMS / iMessage is not configured on this server yet."
                 : "Webhook URL, signing secret and channel status are handled in the dialog."}
             </span>
           </div>

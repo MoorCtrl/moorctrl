@@ -118,7 +118,7 @@ export function MCPModal({
           Connect a remote{" "}
           <strong className="text-text-secondary">MCP server</strong> over the
           Streamable HTTP transport (Streamable HTTP, JSON or SSE responses).
-          moorCtlr calls <code>initialize</code> and <code>tools/list</code> to
+          moorctrl calls <code>initialize</code> and <code>tools/list</code> to
           discover tools, prefixes them with <code>mcp_&lt;slug&gt;_</code>, and
           exposes the enabled ones to agents whose permissions include every
           selected AI permission. Outbound headers are encrypted at rest and

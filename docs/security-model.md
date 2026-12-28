@@ -1,6 +1,6 @@
 # Security model
 
-moorCtlr treats agent governance as a least-privilege problem. Two independent authorization layers are combined:
+moorctrl treats agent governance as a least-privilege problem. Two independent authorization layers are combined:
 
 1. **Human access** — what an operator may do in the console, expressed as console tabs.
 2. **AI permissions** — what an AI agent may do, expressed as explicit capability grants on the agent definition.
@@ -191,7 +191,7 @@ Channel connections (`agent_channel_connections`, currently provider `photon`) h
 
 ## 7. Data protection and input handling
 
-- **Secrets in the database.** The only stored third-party secret is a provider API key, which is always encrypted with AES-256-GCM as described above. Operator passwords are bcrypt-hashed and excluded from JSON serialization. No OAuth tokens, cloud credentials or message-provider secrets are stored by moorCtlr.
+- **Secrets in the database.** The only stored third-party secret is a provider API key, which is always encrypted with AES-256-GCM as described above. Operator passwords are bcrypt-hashed and excluded from JSON serialization. No OAuth tokens, cloud credentials or message-provider secrets are stored by moorctrl.
 - **Redaction.** Trace inputs/outputs and audit snapshots pass through a redactor that masks keys containing `password`, `secret`, `token`, `authorization`, `api_key`, `apikey`, `cookie`, `private_key` or `credential`, truncates long strings at 4,000 characters and truncates JSON payloads at 32 KiB. Provider audit snapshots are constructed explicitly and never include the key or ciphertext.
 - **Strict request decoding.** Control-plane, run and operator payloads use `DisallowUnknownFields`, `http.MaxBytesReader` limits (4 KiB–128 KiB) and explicit length validation on every string field. UUIDs in paths and filters are parsed and validated.
 - **SQL injection.** All queries use PostgreSQL placeholders. The only dynamic identifiers (`table`, `column` in key-uniqueness checks) are compile-time constants supplied by callers.
@@ -252,12 +252,12 @@ Read-only decisions (the simulator) and agent runs are intentionally not audit r
 - Set `MOORCTL_SEED_DEMO=false` unless you want the demo workspace.
 - Set `MOORCTL_PUBLIC_API_URL` to the externally reachable API base (for example `https://api.example.com/api`) so generated channel webhook URLs point at your public host behind a proxy.
 - Keep the embedded worker enabled (`MOORCTL_WORKER_ENABLED=true`) so provider probes and run-failure follow-ups are processed; it is safe with several API replicas (row-locked claims). Lower `MOORCTL_PROVIDER_PROBE_INTERVAL_SECONDS` if you want tighter health detection than the 15-minute default.
-- Use a dedicated PostgreSQL role that owns only the moorCtlr database.
+- Use a dedicated PostgreSQL role that owns only the moorctrl database.
 - If you add connectors or executors that perform external actions, keep human approval and channel guardrails enforced in that executor — the control plane decision is necessary but not sufficient.
 
 ## 11. Explicit non-goals and limitations
 
-- moorCtlr executes outbound messages (SMS/iMessage through Photon `send_message`) with consent, channel allowlists, daily caps and human approval enforced server-side, and runs playbooks that combine agent replies, approval-gated sends and delays. It does not publish content or run arbitrary external workflows — `content.publish` and `workflow.execute` remain governance definitions for your own executor with its own approval gate. Delivery receipts from Photon (`delivered`/`failed` callbacks), quiet hours and SMS-level opt-out compliance beyond STOP/START keywords are not implemented yet; outbound messages require an existing Photon conversation space. Operators are responsible for consent records and local messaging regulations. Connected HTTP/MCP tools have no per-call approval queue — they rely on AI permission grants, agent autonomy and team guardrails. Only remote MCP servers over Streamable HTTP with static header authentication are supported.
+- moorctrl executes outbound messages (SMS/iMessage through Photon `send_message`) with consent, channel allowlists, daily caps and human approval enforced server-side, and runs playbooks that combine agent replies, approval-gated sends and delays. It does not publish content or run arbitrary external workflows — `content.publish` and `workflow.execute` remain governance definitions for your own executor with its own approval gate. Delivery receipts from Photon (`delivered`/`failed` callbacks), quiet hours and SMS-level opt-out compliance beyond STOP/START keywords are not implemented yet; outbound messages require an existing Photon conversation space. Operators are responsible for consent records and local messaging regulations. Connected HTTP/MCP tools have no per-call approval queue — they rely on AI permission grants, agent autonomy and team guardrails. Only remote MCP servers over Streamable HTTP with static header authentication are supported.
 - The built-in runtime shares one process's network identity across organizations: tenant isolation is enforced in the store, API and worker contexts, not by sandboxing each agent. It is not a sandbox for untrusted code.
 - Traces store prompts, tool arguments, tool results and responses so operators can debug runs. Treat the database as sensitive; redaction covers common secret key names but cannot detect secrets pasted into prompt text.
 - Provider connection base URLs can point at any host reachable from the server. This is intentional (self-hosted vLLM/Ollama, internal gateways) and is why mutations and model discovery require the Agent Operations tab.

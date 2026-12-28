@@ -1,4 +1,4 @@
-// Package store owns PostgreSQL persistence for moorCtlr: migrations, operator
+// Package store owns PostgreSQL persistence for moorctrl: migrations, operator
 // accounts, control-plane definitions, audit logs, execution traces and memory.
 package store
 

@@ -1,4 +1,4 @@
-// Package worker runs moorCtlr's durable background queues: domain events and
+// Package worker runs moorctrl's durable background queues: domain events and
 // jobs. It is embedded in the API server process and safe to run with
 // PostgreSQL row locking (FOR UPDATE SKIP LOCKED).
 package worker

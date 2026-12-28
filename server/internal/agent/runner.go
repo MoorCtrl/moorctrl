@@ -1,4 +1,4 @@
-// Package agent is the compact moorCtlr agent runtime: a permission-aware
+// Package agent is the compact moorctrl agent runtime: a permission-aware
 // multi-provider tool-calling loop with conversation turns, durable facts
 // and durable execution traces.
 package agent

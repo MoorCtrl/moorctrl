@@ -1,4 +1,4 @@
-// Command moorctl runs the moorCtlr agent control plane server.
+// Command moorctl runs the moorctrl agent control plane server.
 package main
 
 import (
@@ -100,7 +100,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Printf("moorCtlr %s listening on %s (env=%s)", api.Version, cfg.Addr, cfg.AppEnv)
+		log.Printf("moorctrl %s listening on %s (env=%s)", api.Version, cfg.Addr, cfg.AppEnv)
 		log.Printf("environment fallback provider: configured=%v model=%s base_url=%s", cfg.LLMConfigured(), cfg.LLMModel, cfg.LLMBaseURL)
 		log.Printf("worker: enabled=%v interval=%ds provider_probe_interval=%ds", cfg.WorkerEnabled, cfg.WorkerIntervalSeconds, cfg.ProviderProbeIntervalSeconds)
 		errCh <- httpServer.ListenAndServe()
