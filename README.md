@@ -37,7 +37,7 @@ Open **http://localhost:3000** and sign in. New accounts can use any email or us
 
 ## Local development
 
-Requires Go 1.24+, Node.js 20+ and PostgreSQL 13+.
+Requires Go 1.25+, Node.js 20+ and PostgreSQL 13+.
 
 ```bash
 psql postgres -c "CREATE ROLE moorctl LOGIN PASSWORD 'moorctl';"

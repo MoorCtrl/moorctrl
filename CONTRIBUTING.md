@@ -4,7 +4,7 @@ Thanks for your interest in improving moorCtlr. This guide covers local setup, t
 
 ## Development setup
 
-Prerequisites: Go 1.24+, Node.js 20+, PostgreSQL 13+ (17 recommended), Docker (optional).
+Prerequisites: Go 1.25+, Node.js 20+, PostgreSQL 13+ (17 recommended), Docker (optional).
 
 ```bash
 # 1. Database
