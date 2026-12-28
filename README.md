@@ -1,5 +1,7 @@
 # moorCtlr
 
+[![CI](https://github.com/MoorCtrl/moorctrl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MoorCtrl/moorctrl/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **A lightweight, open-source control plane for AI agents.**
 
 moorCtlr gives you one place to define AI agents, skills, AI teams and workflow sequences, grant least-privilege AI permissions, simulate and enforce authorization, connect any model provider, run agents through a compact runtime, and watch durable traces, jobs, events, memory and an audit trail from one operational console.

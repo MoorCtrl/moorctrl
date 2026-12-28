@@ -49,7 +49,7 @@ CI runs all of the above with a disposable PostgreSQL service.
 
 ## Code of conduct and scope
 
-Be respectful and constructive in issues and reviews. Keep discussions focused on moorCtlr's own code and documentation — do not paste third-party or internal code, credentials or customer data into issues, pull requests or screenshots.
+Be respectful and constructive in issues and reviews, and follow our [Code of Conduct](CODE_OF_CONDUCT.md). Keep discussions focused on moorCtlr's own code and documentation — do not paste third-party or internal code, credentials or customer data into issues, pull requests or screenshots.
 
 ## Reporting security issues
 
