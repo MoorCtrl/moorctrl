@@ -22,38 +22,14 @@
 
 ## Screenshots
 
-![moorCtlr Command Centre](docs/screenshots/overview.png)
-**Command Centre** — runtime health, providers, agents, workflows, approvals and recent activity in one view.
-
-![Workflow overview](docs/screenshots/workflow-overview.png)
-**Workflow overview** — publish checks, assignment, signals summary and version history for a workflow.
-
-![Visual workflow sequence](docs/screenshots/workflows.png)
-**Workflows & Sequences** — compose stages, agents, teams and approval gates on a visual canvas.
-
-![Workflow Signals](docs/screenshots/workflow-signals.png)
-**Signals** — choose which inbound events a workflow listens for and inspect recent signal telemetry.
-
-![Tool Registry](docs/screenshots/tools.png)
-**Tool Registry** — inspect built-in tools and connect custom HTTP tools or remote MCP servers.
-
-![Playbooks](docs/screenshots/playbooks.png)
-**Playbooks** — install starter templates, run sequences and follow durable playbook runs.
-
-![Get started](docs/screenshots/onboarding.png)
-**Get started** — the seven-step setup wizard for model connections, channels, team, contacts and organizations.
-
-![Model Providers](docs/screenshots/providers.png)
-**Model Providers** — connect any OpenAI-compatible or Anthropic endpoint, discover models and probe health.
-
-![Connect SMS / iMessage](docs/screenshots/channels.png)
-**Channels** — connect Photon for SMS and iMessage with encrypted credentials and a generated webhook URL.
-
-![Jobs & Events](docs/screenshots/jobs-events.png)
-**Jobs & Events** — inspect the durable event and job queues, retry failures and replay events.
-
-![Policies & Permissions](docs/screenshots/security.png)
-**Policies & Permissions** — manage operator tabs, evaluate AI permissions and simulate authorization decisions.
+| | |
+| --- | --- |
+| <img src="docs/screenshots/overview.png" alt="moorCtlr Command Centre" width="100%"><br>**Command Centre** — runtime health, providers, agents, workflows, approvals and recent activity in one view. | <img src="docs/screenshots/workflow-overview.png" alt="Workflow overview" width="100%"><br>**Workflow overview** — publish checks, assignment, signals summary and version history for a workflow. |
+| <img src="docs/screenshots/workflows.png" alt="Visual workflow sequence" width="100%"><br>**Workflows & Sequences** — compose stages, agents, teams and approval gates on a visual canvas. | <img src="docs/screenshots/workflow-signals.png" alt="Workflow Signals" width="100%"><br>**Signals** — choose which inbound events a workflow listens for and inspect recent signal telemetry. |
+| <img src="docs/screenshots/tools.png" alt="Tool Registry" width="100%"><br>**Tool Registry** — inspect built-in tools and connect custom HTTP tools or remote MCP servers. | <img src="docs/screenshots/playbooks.png" alt="Playbooks" width="100%"><br>**Playbooks** — install starter templates, run sequences and follow durable playbook runs. |
+| <img src="docs/screenshots/onboarding.png" alt="Get started" width="100%"><br>**Get started** — the seven-step setup wizard for model connections, channels, team, contacts and organizations. | <img src="docs/screenshots/providers.png" alt="Model Providers" width="100%"><br>**Model Providers** — connect any OpenAI-compatible or Anthropic endpoint, discover models and probe health. |
+| <img src="docs/screenshots/channels.png" alt="Connect SMS / iMessage" width="100%"><br>**Channels** — connect Photon for SMS and iMessage with encrypted credentials and a generated webhook URL. | <img src="docs/screenshots/jobs-events.png" alt="Jobs & Events" width="100%"><br>**Jobs & Events** — inspect the durable event and job queues, retry failures and replay events. |
+| <img src="docs/screenshots/security.png" alt="Policies & Permissions" width="100%"><br>**Policies & Permissions** — manage operator tabs, evaluate AI permissions and simulate authorization decisions. |  |
 
 ## Quick start
 
