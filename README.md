@@ -10,7 +10,6 @@
 
 [Docs](docs/architecture.md) · [API](docs/api.md) · [Configuration](docs/configuration.md) · [Security model](docs/security-model.md) · [Contributing](CONTRIBUTING.md)
 
-![moorCtlr Command Centre](docs/screenshots/overview.png)
 
 ## What's inside
 
@@ -23,11 +22,38 @@
 
 ## Screenshots
 
-| Workflows & sequences | Tool Registry |
-| --- | --- |
-| ![Visual workflow sequence](docs/screenshots/workflows.png) | ![Tool Registry](docs/screenshots/tools.png) |
-| Playbooks | Get started |
-| ![Playbooks](docs/screenshots/playbooks.png) | ![Get started](docs/screenshots/onboarding.png) |
+![moorCtlr Command Centre](docs/screenshots/overview.png)
+**Command Centre** — runtime health, providers, agents, workflows, approvals and recent activity in one view.
+
+![Workflow overview](docs/screenshots/workflow-overview.png)
+**Workflow overview** — publish checks, assignment, signals summary and version history for a workflow.
+
+![Visual workflow sequence](docs/screenshots/workflows.png)
+**Workflows & Sequences** — compose stages, agents, teams and approval gates on a visual canvas.
+
+![Workflow Signals](docs/screenshots/workflow-signals.png)
+**Signals** — choose which inbound events a workflow listens for and inspect recent signal telemetry.
+
+![Tool Registry](docs/screenshots/tools.png)
+**Tool Registry** — inspect built-in tools and connect custom HTTP tools or remote MCP servers.
+
+![Playbooks](docs/screenshots/playbooks.png)
+**Playbooks** — install starter templates, run sequences and follow durable playbook runs.
+
+![Get started](docs/screenshots/onboarding.png)
+**Get started** — the seven-step setup wizard for model connections, channels, team, contacts and organizations.
+
+![Model Providers](docs/screenshots/providers.png)
+**Model Providers** — connect any OpenAI-compatible or Anthropic endpoint, discover models and probe health.
+
+![Connect SMS / iMessage](docs/screenshots/channels.png)
+**Channels** — connect Photon for SMS and iMessage with encrypted credentials and a generated webhook URL.
+
+![Jobs & Events](docs/screenshots/jobs-events.png)
+**Jobs & Events** — inspect the durable event and job queues, retry failures and replay events.
+
+![Policies & Permissions](docs/screenshots/security.png)
+**Policies & Permissions** — manage operator tabs, evaluate AI permissions and simulate authorization decisions.
 
 ## Quick start
 
@@ -44,6 +70,14 @@ Open **http://localhost:3000** and sign in. New accounts can use any email or us
 - API health: http://localhost:8080/api/health
 
 > **Before exposing a deployment:** change the bootstrap password, set `MOORCTL_APP_ENV=production` and strong `MOORCTL_JWT_SECRET` / `MOORCTL_SECRET_KEY`, and restrict `MOORCTL_ALLOWED_ORIGINS`. See the [deployment checklist](docs/security-model.md#10-deployment-checklist).
+
+## Run it with your AI agent
+
+Copy this into Claude Code, Codex, Cursor or another coding agent:
+
+```text
+Clone https://github.com/MoorCtrl/moorctrl, read README.md and docs/configuration.md, then set up and run moorCtlr locally with Docker Compose. Create .env from .env.example, generate strong MOORCTL_JWT_SECRET and MOORCTL_SECRET_KEY values, keep the local bootstrap login User123 / Password123, and start `docker compose up --build -d`. Wait for http://localhost:8080/api/health to return ok, verify http://localhost:3000 loads, and report the URLs, credentials and any blockers. Do not commit .env or secrets.
+```
 
 ## Local development
 
