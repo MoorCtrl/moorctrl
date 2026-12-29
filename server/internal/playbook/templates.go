@@ -126,27 +126,10 @@ func messagingGuardrails() controlplane.Guardrails {
 
 func boolPtr(v bool) *bool { return &v }
 
-// Templates returns the built-in starter playbooks for hotels, Airbnb hosts
-// and Shopify-style fulfilment teams.
+// Templates returns the built-in starter playbooks for Airbnb hosts and
+// Shopify-style fulfilment teams.
 func Templates() []Template {
 	return []Template{
-		{
-			Key: "hotel.guest-concierge", Name: "Hotel guest concierge", Vertical: "hotel",
-			Description: "Guest replies for check-in, amenities and directions. Approval-gated.",
-			TriggerType: "inbound_message",
-			Agents: []TemplateAgent{{
-				Key: "hotel-concierge", Name: "Hotel Concierge", Role: "Guest concierge",
-				Description:  "Answers guest messages for a hotel: check-in and check-out, rooms, amenities, directions, bookings and local tips.",
-				Instructions: "You are the hotel's guest concierge. You receive a guest's SMS or iMessage and must reply with exactly one concise, warm, helpful message. Use the send_message tool with the guest's phone number ({{contact.phone}}) and your reply as the body. Cover check-in/check-out times, Wi-Fi, parking, breakfast, late checkout, amenities, directions and local recommendations when asked. Never invent room availability, rates or policies you were not told: say a team member will confirm and offer to help with anything else. Do not send more than one message per guest message.",
-				Permissions:  []string{"ai:memory.read", "ai:message.send"},
-				Skills:       []string{"memory.recall", "message.send"},
-				Autonomy:     "execute_with_approval", Guardrails: messagingGuardrails(),
-			}},
-			Steps: []Step{{
-				ID: "reply", Type: "agent", Label: "Concierge replies", AgentKey: "hotel-concierge",
-				Prompt: "A guest messaged the hotel on {{trigger.platform}}:\n\n\"{{trigger.text}}\"\n\nWrite and send one concise reply to {{contact.name}} ({{contact.phone}}) using the send_message tool.",
-			}},
-		},
 		{
 			Key: "airbnb.stay-assistant", Name: "Airbnb stay assistant", Vertical: "airbnb",
 			Description: "Short-term stay replies for access, Wi-Fi, rules and checkout. Approval-gated.",

@@ -428,7 +428,7 @@ function ToolsArtwork() {
 
 function GovernanceArtwork() {
   const checks: { key: string; value: string; result: "pass" | "approval" }[] = [
-    { key: "target", value: "Agent · Hotel Concierge", result: "pass" },
+    { key: "target", value: "Agent · Stay Assistant", result: "pass" },
     { key: "agent_status", value: "active", result: "pass" },
     { key: "skill", value: "Approved message send", result: "pass" },
     { key: "permission", value: "ai:message.send granted", result: "pass" },

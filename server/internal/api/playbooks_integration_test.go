@@ -96,8 +96,8 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 		t.Fatalf("templates = %d %v", status, tplResp)
 	}
 	templates := tplResp["templates"].([]any)
-	if len(templates) != 3 {
-		t.Fatalf("expected 3 templates, got %d", len(templates))
+	if len(templates) != 2 {
+		t.Fatalf("expected 2 templates, got %d", len(templates))
 	}
 	for _, raw := range templates {
 		tpl := raw.(map[string]any)
@@ -110,8 +110,8 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 		t.Fatalf("install templates = %d %v", status, installResp)
 	}
 	installed := installResp["installed"].([]any)
-	if len(installed) != 3 {
-		t.Fatalf("expected 3 installed playbooks, got %d", len(installed))
+	if len(installed) != 2 {
+		t.Fatalf("expected 2 installed playbooks, got %d", len(installed))
 	}
 	playbookByKey := map[string]map[string]any{}
 	for _, raw := range installResp["playbooks"].([]any) {
@@ -121,7 +121,7 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 			t.Fatalf("installed playbook should be active: %v", pb)
 		}
 	}
-	for _, key := range []string{"hotel.guest-concierge", "airbnb.stay-assistant", "shopify.fulfilment-updates"} {
+	for _, key := range []string{"airbnb.stay-assistant", "shopify.fulfilment-updates"} {
 		if playbookByKey[key] == nil {
 			t.Fatalf("missing installed playbook %s", key)
 		}
@@ -136,7 +136,7 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 		a := raw.(map[string]any)
 		agentsByName[a["name"].(string)] = a
 	}
-	for _, name := range []string{"Hotel Concierge", "Stay Assistant"} {
+	for _, name := range []string{"Stay Assistant"} {
 		a := agentsByName[name]
 		if a == nil || a["status"] != "active" {
 			t.Fatalf("template agent %s missing or not active: %v", name, a)
@@ -152,7 +152,7 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 		}
 	}
 	// Re-installing is idempotent.
-	status, again := e.do(http.MethodPost, "/api/admin/agent/playbook-templates/install", token, map[string]any{"keys": []string{"hotel.guest-concierge"}})
+	status, again := e.do(http.MethodPost, "/api/admin/agent/playbook-templates/install", token, map[string]any{"keys": []string{"airbnb.stay-assistant"}})
 	if status != http.StatusCreated || len(again["installed"].([]any)) != 0 {
 		t.Fatalf("reinstall should be a no-op: %d %v", status, again)
 	}
@@ -187,10 +187,10 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("inbound webhook = %d %v", status, whResp)
 	}
-	// Two inbound_message playbooks (hotel + airbnb) are active -> 2 queued runs.
+	// One inbound_message playbook (airbnb) is active -> 1 queued run.
 	status, runsResp = e.do(http.MethodGet, "/api/admin/agent/playbooks/runs", token, nil)
-	if status != http.StatusOK || len(runsResp["runs"].([]any)) != 2 {
-		t.Fatalf("inbound webhook should start 2 runs: %d %v", status, runsResp)
+	if status != http.StatusOK || len(runsResp["runs"].([]any)) != 1 {
+		t.Fatalf("inbound webhook should start 1 run: %d %v", status, runsResp)
 	}
 	runWorker()
 	status, runsResp = e.do(http.MethodGet, "/api/admin/agent/playbooks/runs", token, nil)
@@ -206,10 +206,10 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 			t.Fatalf("run context should record the agent trace: %v", run)
 		}
 	}
-	// Both agents called send_message -> 2 pending approvals, nothing sent yet.
+	// The stay agent called send_message -> 1 pending approval, nothing sent yet.
 	status, approvalsResp := e.do(http.MethodGet, "/api/admin/agent/approvals?status=pending", token, nil)
-	if status != http.StatusOK || len(approvalsResp["approvals"].([]any)) != 2 {
-		t.Fatalf("expected 2 pending approvals from playbook agents: %d %v", status, approvalsResp)
+	if status != http.StatusOK || len(approvalsResp["approvals"].([]any)) != 1 {
+		t.Fatalf("expected 1 pending approval from the playbook agent: %d %v", status, approvalsResp)
 	}
 	if photonCount() != 0 {
 		t.Fatal("playbook agent drafts must wait for approval")
@@ -248,8 +248,8 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 		t.Fatalf("shopify run should wait on the first approval: %v", shopifyRun)
 	}
 	status, pendingResp := e.do(http.MethodGet, "/api/admin/agent/approvals?status=pending", token, nil)
-	if status != http.StatusOK || len(pendingResp["approvals"].([]any)) != 2 {
-		t.Fatalf("expected 2 pending approvals after shopify step 1: %d %v", status, pendingResp)
+	if status != http.StatusOK || len(pendingResp["approvals"].([]any)) != 1 {
+		t.Fatalf("expected 1 pending approval after shopify step 1: %d %v", status, pendingResp)
 	}
 	var shopifyApproval map[string]any
 	for _, raw := range pendingResp["approvals"].([]any) {
@@ -385,10 +385,10 @@ func TestPlaybooksTemplatesTriggersAndRunner(t *testing.T) {
 	}
 
 	// Pause the inbound playbooks: new inbound messages must not start runs.
-	hotelID := playbookByKey["hotel.guest-concierge"]["id"].(string)
-	status, _ = e.do(http.MethodPatch, "/api/admin/agent/playbooks/"+hotelID, token, map[string]any{"status": "paused"})
+	stayID := playbookByKey["airbnb.stay-assistant"]["id"].(string)
+	status, _ = e.do(http.MethodPatch, "/api/admin/agent/playbooks/"+stayID, token, map[string]any{"status": "paused"})
 	if status != http.StatusOK {
-		t.Fatalf("pause hotel playbook = %d", status)
+		t.Fatalf("pause stay playbook = %d", status)
 	}
 	// Automation paused on the conversation also suppresses triggers.
 	convsResp := map[string]any{}

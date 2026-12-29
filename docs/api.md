@@ -655,13 +655,12 @@ Requires `agent:/operations` or `agent:/policies`. Returns `{"templates": [Templ
 
 | Key | Trigger | Steps | Agent created |
 | --- | --- | --- | --- |
-| `hotel.guest-concierge` | `inbound_message` | agent reply | **Hotel Concierge** (guest concierge; approval-gated `send_message`) |
 | `airbnb.stay-assistant` | `inbound_message` | agent reply | **Stay Assistant** (short-term rental host assistant; approval-gated `send_message`) |
 | `shopify.fulfilment-updates` | `manual` | shipped update (approval) → wait 3 days → delivery follow-up (approval) | — |
 
 ### `POST /api/admin/agent/playbook-templates/install`
 
-Requires `agent:/operations`. Body `{ "keys": ["hotel.guest-concierge"] }` — omit or send an empty list to install all templates. Idempotent: playbooks whose key (or template key) already exists are skipped, and existing template agents are reused. New agents are created `active` with autonomy `execute_with_approval`, permissions `ai:memory.read` + `ai:message.send`, skills `memory.recall` + `message.send`, and guardrails (`require_human_approval: true`, `allowed_channels: ["sms"]`, `max_actions_per_day: 20`). Returns `201 {"installed": [Playbook], "playbooks": [Playbook]}`. Audited `playbook.install`.
+Requires `agent:/operations`. Body `{ "keys": ["airbnb.stay-assistant"] }` — omit or send an empty list to install all templates. Idempotent: playbooks whose key (or template key) already exists are skipped, and existing template agents are reused. New agents are created `active` with autonomy `execute_with_approval`, permissions `ai:memory.read` + `ai:message.send`, skills `memory.recall` + `message.send`, and guardrails (`require_human_approval: true`, `allowed_channels: ["sms"]`, `max_actions_per_day: 20`). Returns `201 {"installed": [Playbook], "playbooks": [Playbook]}`. Audited `playbook.install`.
 
 ### `GET /api/admin/agent/playbooks`
 

@@ -53,7 +53,6 @@ function runTone(status: string): string {
 
 function verticalTone(vertical: string): string {
   switch (vertical) {
-    case "hotel": return "#fb923c";
     case "airbnb": return "#f472b6";
     case "shopify": return "#4ade80";
     default: return "#94a3b8";
@@ -62,7 +61,6 @@ function verticalTone(vertical: string): string {
 
 function verticalBorderClass(vertical: string): string {
   switch (vertical) {
-    case "hotel": return "border-l-[#fb923c]";
     case "airbnb": return "border-l-[#f472b6]";
     case "shopify": return "border-l-[#4ade80]";
     default: return "border-l-[var(--tone-slate)]";
@@ -73,7 +71,6 @@ const CARD_CLS = "min-w-0 border border-l-2 border-border bg-[var(--tint-neutral
 const LINK_CLS = "font-medium text-accent no-underline hover:underline";
 
 const TEMPLATE_PRODUCT_LINKS: Record<string, { href: string; label: string }> = {
-  hotel: { href: "https://stayassistant.rezn8.ai/", label: "Open StayAssistant" },
   airbnb: { href: "https://stayassistant.rezn8.ai/", label: "Open StayAssistant" },
   shopify: { href: "https://ordrift.rezn8.ai/", label: "Open Ordrift" },
 };
@@ -206,7 +203,7 @@ export function PlaybooksPage() {
       {templates.length > 0 && (
         <Panel
           title="Starter templates"
-          subtitle="Ready-made playbooks. Install them in StayAssistant or Ordrift."
+          subtitle="Ready-made playbooks. Open StayAssistant or Ordrift."
         >
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
             {templates.map(tpl => {
@@ -216,7 +213,6 @@ export function PlaybooksPage() {
                   <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <strong className="text-xs font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
                     <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical || "general"}</Badge>
-                    {tpl.installed && <Badge tone="#4ade80">installed</Badge>}
                   </div>
                   <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
                   <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
@@ -249,7 +245,7 @@ export function PlaybooksPage() {
       >
         {loading && playbooks.length === 0 ? <Empty>Loading playbooks…</Empty> : playbooks.length === 0 ? (
           <Empty>
-            No playbooks yet. Install one in StayAssistant or Ordrift, or create one through the API.
+            No playbooks yet. Open StayAssistant or Ordrift, or create one through the API.
           </Empty>
         ) : (
           <div className="grid gap-1.5 sm:gap-2">
