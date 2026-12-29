@@ -72,6 +72,12 @@ function verticalBorderClass(vertical: string): string {
 const CARD_CLS = "min-w-0 border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-2.5 sm:py-2";
 const LINK_CLS = "font-medium text-accent no-underline hover:underline";
 
+const TEMPLATE_PRODUCT_LINKS: Record<string, { href: string; label: string }> = {
+  hotel: { href: "https://stayassistant.rezn8.ai/", label: "Open StayAssistant" },
+  airbnb: { href: "https://stayassistant.rezn8.ai/", label: "Open StayAssistant" },
+  shopify: { href: "https://ordrift.rezn8.ai/", label: "Open Ordrift" },
+};
+
 export function PlaybooksPage() {
   const { overview, notify, reload } = useConsole();
   const canMutate = overview.operator.can_mutate;
@@ -215,31 +221,6 @@ export function PlaybooksPage() {
         </div>
       )}
 
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 border border-border border-l-2 border-l-[var(--accent)] bg-tint px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2">
-        <p className="m-0 text-xs leading-snug text-text-muted sm:text-base">
-          <strong className="font-semibold text-text-primary">Built on moorctrl</strong>
-          <span> · See it in production:</span>
-        </p>
-        <Toolbar>
-          <a
-            href="https://stayassistant.rezn8.ai/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
-          >
-            StayAssistant <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
-          </a>
-          <a
-            href="https://ordrift.rezn8.ai/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
-          >
-            Ordrift <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
-          </a>
-        </Toolbar>
-      </div>
-
       {missingTemplates.length > 0 && (
         <Panel
           title="Starter templates"
@@ -253,28 +234,43 @@ export function PlaybooksPage() {
           ) : undefined}
         >
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
-            {templates.map(tpl => (
-              <div key={tpl.key} className={`${CARD_CLS} ${verticalBorderClass(tpl.vertical)}`}>
-                <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <strong className="text-xs font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
-                  <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical || "general"}</Badge>
-                  {tpl.installed && <Badge tone="#4ade80">installed</Badge>}
-                </div>
-                <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
-                <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
-                  <div><strong className="text-text-secondary">Trigger</strong> · {tpl.trigger_type === "inbound_message" ? "Inbound SMS / iMessage" : tpl.trigger_type === "contact_added" ? "Contact added" : "Manual run"}</div>
-                  {tpl.agents.length > 0 && <div><strong className="text-text-secondary">Agents</strong> · {tpl.agents.join(", ")}</div>}
-                  <div><strong className="text-text-secondary">Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
-                </div>
-                {canMutate && !tpl.installed && (
-                  <div className="mt-2">
-                    <Btn variant="primary" onClick={() => void install([tpl.key], tpl.key)} disabled={busy !== ""}>
-                      <Plus size={12} /> {busy === `install:${tpl.key}` ? "Installing…" : "Install template"}
-                    </Btn>
+            {templates.map(tpl => {
+              const product = TEMPLATE_PRODUCT_LINKS[tpl.vertical];
+              return (
+                <div key={tpl.key} className={`${CARD_CLS} ${verticalBorderClass(tpl.vertical)}`}>
+                  <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <strong className="text-xs font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
+                    <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical || "general"}</Badge>
+                    {tpl.installed && <Badge tone="#4ade80">installed</Badge>}
                   </div>
-                )}
-              </div>
-            ))}
+                  <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
+                  <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
+                    <div><strong className="text-text-secondary">Trigger</strong> · {tpl.trigger_type === "inbound_message" ? "Inbound SMS / iMessage" : tpl.trigger_type === "contact_added" ? "Contact added" : "Manual run"}</div>
+                    {tpl.agents.length > 0 && <div><strong className="text-text-secondary">Agents</strong> · {tpl.agents.join(", ")}</div>}
+                    <div><strong className="text-text-secondary">Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
+                  </div>
+                  {((canMutate && !tpl.installed) || product) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      {canMutate && !tpl.installed && (
+                        <Btn variant="primary" onClick={() => void install([tpl.key], tpl.key)} disabled={busy !== ""}>
+                          <Plus size={12} /> {busy === `install:${tpl.key}` ? "Installing…" : "Install template"}
+                        </Btn>
+                      )}
+                      {product && (
+                        <a
+                          href={product.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
+                        >
+                          {product.label} <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </Panel>
       )}
