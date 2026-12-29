@@ -35,7 +35,7 @@ export function WorkflowCreateForm({
 		<div className="mb-1.5 sm:mb-2">
 			<Section
 				title="New workflow"
-				subtitle="Start blank or from the canonical 11-stage pipeline; add stage, agent, team and approval-gate blocks once it exists."
+				subtitle="Start blank or from the canonical pipeline."
 				right={
 					<button type="button" className={CLOSE_BTN_CLS} onClick={onClose}>
 						<X size={12} /> Close

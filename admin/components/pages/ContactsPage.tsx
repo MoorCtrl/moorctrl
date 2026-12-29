@@ -155,7 +155,7 @@ export function ContactsPage() {
       <PageHeader
         icon={<ContactIcon size={19} />}
         title="Contacts"
-        subtitle="People your agents may message. Only contacts with consent status subscribed can receive agent messages; STOP replies switch a contact to unsubscribed automatically and START switches it back."
+        subtitle="Contacts your agents can message. Only subscribed contacts can receive messages."
         badge={<Badge wrap tone="var(--tone-blue-bright)">{contacts.length} contacts · {subscribed} subscribed · {unsubscribed} unsubscribed</Badge>}
         onRefresh={() => load(true)}
         refreshing={refreshing}

@@ -110,7 +110,7 @@ export function TracesPage() {
       <PageHeader
         icon={<Activity size={19} />}
         title="Execution Traces"
-        subtitle="Every run records a durable root trace with spans, model calls, token usage, estimated cost and stage detail. Select a trace to inspect its workflow path; stages without recorded spans are shown as skipped, never inferred."
+        subtitle="Durable traces with spans, tools, tokens and cost. Select a trace to inspect its workflow path."
         badge={
           <Badge tone="var(--tone-blue-bright)">
             <Activity size={11} /> {traces.length} traces
@@ -123,7 +123,7 @@ export function TracesPage() {
 
       <Panel
         title="Trace archive"
-        subtitle="Newest root traces first. Filters apply to the archive query."
+        subtitle="Newest root traces first."
         right={
           <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <Select

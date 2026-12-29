@@ -185,7 +185,7 @@ export function OnboardingPage() {
             onToggle={() => toggleStep(1)}
             title="Build your workflow"
             done={workflowDone}
-            description="Compose the workflow sequence for your organization: add stages, AI agents, AI teams and approval gates on the canvas. Every save creates a draft version; publish when it is ready."
+            description="Add stages, agents, teams and approval gates. Publish when ready."
           >
             <WorkflowsPanel
               key={orgId}
@@ -232,7 +232,7 @@ export function OnboardingPage() {
               onToggle={() => toggleStep(4)}
               title="Set up your profile & team"
               done={false}
-              description="Add your phone number and teammates so agents recognize who is texting."
+              description="Add your phone number and teammates."
             >
               <Empty>Loading team directory…</Empty>
             </StepCard>
@@ -242,10 +242,10 @@ export function OnboardingPage() {
             n={5}
             open={openStep === 5}
             onToggle={() => toggleStep(5)}
-            title="Add contacts (and import existing customers)"
+            title="Add contacts"
             done={contactsDone}
             optional
-            description="Optional step. Add the customers, guests or leads your agents may message. Only subscribed contacts can be messaged; inbound senders are added automatically when they text you, and STOP / START keywords update consent."
+            description="Optional. Contacts your agents may message. Only subscribed contacts can receive messages."
             links={[
               { href: "/contacts", label: contactsDone ? "Contacts" : "Contacts → New contact" },
             ]}
@@ -267,7 +267,7 @@ export function OnboardingPage() {
             onToggle={() => toggleStep(6)}
             title="Run an agent and approve replies"
             done={runCount > 0}
-            description="Open the Run Console, pick an active agent, a provider connection and a model, then send a prompt. Agent drafts and approval-gated messages wait in Approvals — review, edit and approve to send. Threads and provider message ids appear in Conversations, and every run is recorded in Execution Traces."
+            description="Run an agent, then approve or reject its drafts in Approvals."
             links={[
               { href: "/run", label: "Run Console" },
               { href: "/approvals", label: "Approvals" },
@@ -289,7 +289,7 @@ export function OnboardingPage() {
               )}
               {activeAgents.length === 0 && (
                 <span className="min-w-0 break-words text-[11px] font-medium leading-snug text-text-muted sm:text-base">
-                  Activate at least one AI agent in Agent Operations first.
+                  Activate an agent in Agent Operations first.
                 </span>
               )}
             </div>

@@ -31,7 +31,7 @@ export function ProviderTable({
   return (
     <Panel
       title="Connections"
-      subtitle="Ordered with the default connection first. API keys are write-only. The embedded worker probes each connection (listing models) after changes and periodically; failed runs also schedule a probe."
+      subtitle="Default connection first. Keys are write-only and health is probed automatically."
     >
       {loading && providers.length === 0 ? (
         <Empty>Loading provider connections…</Empty>

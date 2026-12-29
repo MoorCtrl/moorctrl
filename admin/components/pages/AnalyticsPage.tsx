@@ -78,7 +78,7 @@ export function AnalyticsPage() {
       <PageHeader
         icon={<BarChart3 size={19} />}
         title="Analytics & Outcomes"
-        subtitle="Execution health, model usage, tool reliability, session activity and recorded stage coverage — all computed from durable telemetry, never from inferred activity."
+        subtitle="Execution, model, tool and stage telemetry."
         badge={
           <Badge wrap tone="var(--tone-blue-bright)">
             {rangeLabel} · {selectedAgent ? selectedAgent.name : "all agents"}

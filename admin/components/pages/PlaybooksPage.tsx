@@ -191,7 +191,7 @@ export function PlaybooksPage() {
       <PageHeader
         icon={<Zap size={19} />}
         title="Playbooks"
-        subtitle="Executable messaging sequences. Triggers start a run (an inbound SMS / iMessage, a new contact or a manual run), then steps run in order: ask an agent to draft a reply, send a templated message, or wait before the next step. Every message still passes consent, channel and approval guardrails."
+        subtitle="Messaging playbooks for inbound messages, contacts and manual runs."
         badge={<Badge tone="var(--tone-blue-bright)">{playbooks.length} playbook{playbooks.length === 1 ? "" : "s"} · {activeCount} active</Badge>}
         onRefresh={() => load(true)}
         refreshing={refreshing}
@@ -199,14 +199,14 @@ export function PlaybooksPage() {
       {error && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{error}</div>}
       {!canMutate && (
         <div className="mb-2 bg-[var(--tint-neutral)] px-2 py-1.5 text-xs leading-snug text-text-muted sm:px-2.5 sm:text-base">
-          Read-only: changing or running playbooks requires the Agent Operations console permission.
+          Read-only: playbook changes require Agent Operations.
         </div>
       )}
 
       {templates.length > 0 && (
         <Panel
           title="Starter templates"
-          subtitle="Explore starter playbooks for hotels, Airbnb hosts and Shopify-style fulfilment. Install them from StayAssistant or Ordrift."
+          subtitle="Ready-made playbooks. Install them in StayAssistant or Ordrift."
         >
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
             {templates.map(tpl => {
@@ -230,7 +230,7 @@ export function PlaybooksPage() {
                         href={product.href}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
+                        className="inline-flex w-full items-center justify-center gap-1.5 bg-[var(--btn-primary-bg)] px-3 py-2.5 text-xs font-semibold leading-normal text-white no-underline transition-[background-color,transform] duration-150 hover:-translate-y-px hover:bg-[var(--btn-primary-hover)] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
                       >
                         {product.label} <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
                       </a>
@@ -245,12 +245,11 @@ export function PlaybooksPage() {
 
       <Panel
         title="Playbooks"
-        subtitle="Active playbooks start automatically on their trigger (inbound messages only when the contact is subscribed and the conversation's automation is not paused). Manual playbooks run when you choose a contact here or from the API."
         right={<Badge tone={activeCount > 0 ? "#4ade80" : "#94a3b8"}>{activeCount} active</Badge>}
       >
         {loading && playbooks.length === 0 ? <Empty>Loading playbooks…</Empty> : playbooks.length === 0 ? (
           <Empty>
-            No playbooks yet. Install a starter playbook from StayAssistant or Ordrift above, or create one through the API. You can also connect your channel and add contacts from <Link href="/onboarding" className={LINK_CLS}>Get started</Link>.
+            No playbooks yet. Install one in StayAssistant or Ordrift, or create one through the API.
           </Empty>
         ) : (
           <div className="grid gap-1.5 sm:gap-2">
@@ -344,7 +343,7 @@ export function PlaybooksPage() {
 
       <Panel
         title="Recent runs"
-        subtitle="Durable run history executed by the embedded worker. A run waits during delays and while a message is waiting for human approval; approve or reject the draft in Approvals to continue."
+        subtitle="Run history and approval waits."
         right={
           <Toolbar>
             <Link href="/approvals" className={`inline-flex items-center gap-1 text-[11px] font-medium text-accent no-underline hover:underline sm:text-base`}>
@@ -355,7 +354,7 @@ export function PlaybooksPage() {
         }
       >
         {runs.length === 0 ? (
-          <Empty>No playbook runs yet. Run a playbook manually or send an inbound message to trigger an inbound-message playbook.</Empty>
+          <Empty>No playbook runs yet.</Empty>
         ) : (
           <TableScroll label="Recent playbook runs">
             <Table className="min-w-[920px]">

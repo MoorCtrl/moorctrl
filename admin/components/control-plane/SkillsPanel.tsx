@@ -32,7 +32,7 @@ export function SkillsPanel({ overview, reload, notify }: Props) {
       <PanelHeader
         title="Skills Registry"
         count={countLabel}
-        description="Reusable, stage-scoped capabilities. Each skill declares the AI permissions it needs and references registered runtime tools where they exist."
+        description="Stage-scoped capabilities and the permissions they require."
         actionLabel="New custom skill"
         onAction={form.openCreate}
         actionDisabled={!operator.can_mutate}

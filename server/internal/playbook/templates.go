@@ -132,7 +132,7 @@ func Templates() []Template {
 	return []Template{
 		{
 			Key: "hotel.guest-concierge", Name: "Hotel guest concierge", Vertical: "hotel",
-			Description: "Replies to every guest SMS / iMessage with the Hotel Concierge agent (check-in, amenities, directions, bookings). The reply is drafted with send_message and waits for human approval before it is sent.",
+			Description: "Guest replies for check-in, amenities and directions. Approval-gated.",
 			TriggerType: "inbound_message",
 			Agents: []TemplateAgent{{
 				Key: "hotel-concierge", Name: "Hotel Concierge", Role: "Guest concierge",
@@ -149,7 +149,7 @@ func Templates() []Template {
 		},
 		{
 			Key: "airbnb.stay-assistant", Name: "Airbnb stay assistant", Vertical: "airbnb",
-			Description: "Answers guest questions about a short-term stay (access, Wi-Fi, house rules, checkout) with the Stay Assistant agent. Replies wait for human approval before they are sent.",
+			Description: "Short-term stay replies for access, Wi-Fi, rules and checkout. Approval-gated.",
 			TriggerType: "inbound_message",
 			Agents: []TemplateAgent{{
 				Key: "stay-assistant", Name: "Stay Assistant", Role: "Short-term rental host assistant",
@@ -166,7 +166,7 @@ func Templates() []Template {
 		},
 		{
 			Key: "shopify.fulfilment-updates", Name: "Shopify fulfilment updates", Vertical: "shopify",
-			Description: "Run manually for a customer after an order ships: sends a packed/shipped update, waits 3 days, then sends a delivery follow-up. Both messages wait for approval in Approvals before they are sent.",
+			Description: "Order-shipped update, 3-day wait and delivery follow-up. Approval-gated.",
 			TriggerType: "manual",
 			Steps: []Step{
 				{ID: "shipped", Type: "send_message", Label: "Order shipped update", ApprovalRequired: boolPtr(true),

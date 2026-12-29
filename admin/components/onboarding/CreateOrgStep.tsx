@@ -88,7 +88,7 @@ export function CreateOrgStep({
       title={step.title}
       done={orgCreated}
       doneLabel="created"
-      description="Create a new organization with its own workflows, agents, model connections, channels and contacts. Everything here stays in its own workspace, and you can switch between organizations at any time from the sidebar."
+      description="Create an isolated workspace. You become its owner and can switch back anytime."
     >
       {created ? (
         <div>

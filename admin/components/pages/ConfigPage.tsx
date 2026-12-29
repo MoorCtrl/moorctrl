@@ -39,7 +39,7 @@ export function ConfigPage() {
       <PageHeader
         icon={<Settings size={19} />}
         title="Configuration"
-        subtitle="Read-only runtime configuration resolved from environment variables and stored connections. Secrets are never shown — only presence flags and the source of the encryption key."
+        subtitle="Read-only runtime configuration. Secrets are never shown."
         badge={
           <Badge tone="var(--tone-blue-bright)">
             {cfg

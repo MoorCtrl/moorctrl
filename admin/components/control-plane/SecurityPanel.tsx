@@ -53,7 +53,7 @@ export function SecurityPanel({
 
       <Panel
         title="Your operator authority"
-        subtitle="Console tabs decide what people can do in moorctrl. AI permissions are bounded by what your own console access can grant."
+        subtitle="Console tabs and AI permissions bound each other."
         right={
           <Badge
             tone={
@@ -108,7 +108,7 @@ export function SecurityPanel({
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <Panel
           title="Security rules enforced by the control plane"
-          subtitle="Implemented in the server, not just documented."
+          subtitle="Enforced by the server."
         >
           <div className="grid gap-1.5">
             {security.rules.map((rule, i) => (
@@ -129,7 +129,7 @@ export function SecurityPanel({
 
         <Panel
           title="How the pieces fit together"
-          subtitle="One access model, one evaluation engine, one audit trail."
+          subtitle="One access model and audit trail."
         >
           <div className="grid gap-1.5 text-xs sm:gap-2 sm:text-base leading-snug sm:leading-relaxed text-text-secondary">
             <FitItem lead="Human access → console tabs.">

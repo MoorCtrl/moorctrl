@@ -136,12 +136,7 @@ export function CustomToolModal({
       title={editing ? `Edit custom tool · ${tool?.name}` : "Add custom tool"}
       icon={<Pencil size={12} />}
       subtitle={
-        <>
-          A custom HTTP tool lets an agent call one of your own endpoints. The
-          runtime sends the model&apos;s arguments as JSON (POST body, or query
-          string for GET) and returns the response text to the model. Stored
-          headers are encrypted at rest and never shown again.
-        </>
+        <>Call your own HTTP endpoint from an agent. Headers are encrypted and never returned.</>
       }
       onClose={onClose}
     >

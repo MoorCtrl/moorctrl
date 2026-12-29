@@ -49,7 +49,7 @@ export function RunPage() {
       <PageHeader
         icon={<Play size={19} />}
         title="Run Console"
-        subtitle="Invoke an active agent through the built-in runtime with a selected provider connection and model. Runs are authorized again on every execution, tools are filtered by effective permissions, and every run is recorded as a durable trace."
+        subtitle="Run an active agent and record a durable trace."
         badge={
           <Badge tone="var(--tone-blue-bright)">
             {activeCount} active agents · {providersCount} provider connection{providersCount === 1 ? "" : "s"}
@@ -63,7 +63,7 @@ export function RunPage() {
 
       <Panel
         title="Recent runs"
-        subtitle="Root traces created by runs, newest first. Open one in Execution Traces to inspect its workflow path and spans."
+        subtitle="Newest runs first."
         right={
           <Link href="/traces" className={LINK_CLS}>
             Execution Traces →

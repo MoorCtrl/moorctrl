@@ -14,7 +14,7 @@ export function ProvidersPage() {
       <PageHeader
         icon={<Cloud size={19} />}
         title="Model Providers"
-        subtitle="Connect any OpenAI-compatible endpoint or native Anthropic from the console. API keys are write-only and encrypted at rest; the embedded worker probes connections for health and the Run Console lets you pick a provider and model per run."
+        subtitle="Connect OpenAI-compatible or Anthropic models. Keys are encrypted and write-only."
         badge={
           <Badge wrap tone="var(--tone-blue-bright)">
             <Cloud size={11} /> {healthy} connection{healthy === 1 ? "" : "s"}

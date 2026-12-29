@@ -36,7 +36,7 @@ export function ProvidersPanel({ overview, reload, notify }: Props) {
     <div>
       <Panel
         title="Model providers"
-        subtitle="Connect any model provider — OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, Mistral, DeepSeek, xAI, vLLM, Ollama, LM Studio or any custom OpenAI-compatible endpoint. Pick the connection and model per run from Runs & telemetry."
+        subtitle="OpenAI, Anthropic, Gemini, OpenRouter, local servers or custom endpoints."
         right={
           <Toolbar>
             <Badge>

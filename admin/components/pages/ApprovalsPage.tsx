@@ -110,7 +110,7 @@ export function ApprovalsPage() {
       <PageHeader
         icon={<ClipboardCheck size={19} />}
         title="Approvals"
-        subtitle="Human approval queue for agent-drafted messages. When an agent with guardrails requiring human approval (or autonomy other than execute_auto) uses send_message, the draft waits here. Review, edit the text if needed, approve to queue it for the worker, or reject with a reason."
+        subtitle="Review agent drafts and approve or reject outbound messages."
         badge={
           <Badge tone={pendingCount > 0 ? "var(--tone-amber-strong)" : "var(--tone-green-strong)"}>
             {pendingCount} pending in this view
@@ -140,13 +140,13 @@ export function ApprovalsPage() {
       {error && <div className="mb-2 text-xs leading-snug text-[var(--tone-error)] sm:text-base sm:leading-normal">{error}</div>}
       {!canMutate && (
         <div className="mb-2 border border-border bg-tint-strong px-2 py-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-normal">
-          Read-only: approving or rejecting operations requires the Agent Operations console permission.
+          Read-only: approvals require Agent Operations.
         </div>
       )}
 
       <Panel
         title="Message approvals"
-        subtitle="Review, edit and approve or reject agent-drafted messages. Approved drafts are queued for the embedded worker; rejected drafts are never sent."
+        subtitle="Approved drafts are queued to send; rejected drafts are never sent."
         right={
           <Toolbar>
             <RefreshButton onClick={() => { void load(true); }} busy={refreshing} />
@@ -158,7 +158,7 @@ export function ApprovalsPage() {
         ) : approvals.length === 0 ? (
           <Empty>
             {statusFilter === "pending"
-              ? "No message drafts are waiting for approval. When an agent drafts an outbound message that requires human approval it appears here."
+              ? "No drafts waiting for approval."
               : "No approvals match this filter."}
           </Empty>
         ) : (

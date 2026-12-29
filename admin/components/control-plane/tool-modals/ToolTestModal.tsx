@@ -74,12 +74,7 @@ export function ToolTestModal({
       accentClass="border-l-[var(--tone-green-strong)]"
       maxWidthClass="max-w-[680px]"
       subtitle={
-        <>
-          Sends a real <code>{tool.method}</code> request to{" "}
-          <code>{tool.url}</code> with this tool&apos;s saved headers (values
-          hidden). Parameters schema is shown below; arguments must be a JSON
-          object.
-        </>
+        <>Send a real <code>{tool.method}</code> request with the saved headers.</>
       }
       onClose={onClose}
     >

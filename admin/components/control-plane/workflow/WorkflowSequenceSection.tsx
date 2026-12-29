@@ -31,7 +31,7 @@ export function WorkflowSequenceSection({
 		<AccordionBlock
 			id="sequence"
 			title="Sequence"
-			subtitle="Compose the pipeline with AI agent actions, human approval actions and pipeline states (stages, conditions, delays, webhooks, human handoff, integrations)."
+			subtitle="Drag blocks to compose the pipeline."
 			right={
 				<span className="whitespace-nowrap text-[10px] text-text-muted sm:text-base">
 					{blocks.length} blocks · {coveredCount} of {totalStages} stages

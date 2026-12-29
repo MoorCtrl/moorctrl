@@ -114,16 +114,7 @@ export function MCPModal({
       icon={<Plug size={12} />}
       accentClass="border-l-[#f472b6]"
       subtitle={
-        <>
-          Connect a remote{" "}
-          <strong className="text-text-secondary">MCP server</strong> over the
-          Streamable HTTP transport (Streamable HTTP, JSON or SSE responses).
-          moorctrl calls <code>initialize</code> and <code>tools/list</code> to
-          discover tools, prefixes them with <code>mcp_&lt;slug&gt;_</code>, and
-          exposes the enabled ones to agents whose permissions include every
-          selected AI permission. Outbound headers are encrypted at rest and
-          never returned.
-        </>
+        <>Connect a remote MCP server over Streamable HTTP. Tools are discovered automatically; headers are encrypted and never returned.</>
       }
       onClose={onClose}
     >

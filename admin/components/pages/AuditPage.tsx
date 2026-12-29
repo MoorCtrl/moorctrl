@@ -78,7 +78,7 @@ export function AuditPage() {
       <PageHeader
         icon={<ScrollText size={19} />}
         title="Audit & Debug"
-        subtitle="The debug panel shows the runtime identity and wiring evidence operators usually need when investigating a run."
+        subtitle="Runtime debug info and every recorded mutation."
         badge={
           <Badge tone="var(--tone-blue-bright)">
             {overview.agents.length} agents · {runtime.providers_count} providers

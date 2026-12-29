@@ -65,8 +65,8 @@ export function ChannelStepCard({ step, view, open, onToggle, canMutate, managed
       title={step.title}
       done={step.done}
       description={managed
-        ? "Enable moorctrl-hosted SMS / iMessage so customers can text your AI agents and trigger playbooks. No provider API key needed. moorctrl runs the messaging bridge for you."
-        : "Connect your Photon project right here: paste your project ID and project API key (plus the webhook signing secret if you have one). Copy the generated webhook URL into Photon so inbound texts arrive and trigger your playbooks."}
+        ? "Use the shared moorctrl SMS / iMessage line. No provider API key needed."
+        : "Connect a Photon project to send and receive SMS / iMessage."}
     >
       <div className="grid min-w-0 gap-1.5 sm:gap-2">
         {managed && view.shared_number && (
@@ -74,7 +74,7 @@ export function ChannelStepCard({ step, view, open, onToggle, canMutate, managed
             <div className="font-mono text-[9px] font-medium uppercase tracking-wider text-text-muted sm:text-base">moorctrl SMS / iMessage line</div>
             <div className="mt-0.5 break-words font-mono text-xs font-semibold text-text-primary sm:text-base">{view.shared_number}</div>
             <div className="mt-0.5 text-[10px] font-medium leading-snug text-text-secondary sm:text-base sm:leading-normal">
-              Text this number from your phone to reach your agents on the shared moorctrl line.
+              Text this number to reach your agents.
             </div>
           </div>
         )}
@@ -98,7 +98,7 @@ export function ChannelStepCard({ step, view, open, onToggle, canMutate, managed
                 ? managedReady
                   ? "No Photon API key needed. Enable SMS / iMessage in one click."
                   : "moorctrl-hosted SMS / iMessage is not configured on this server yet."
-                : "Webhook URL, signing secret and channel status are handled in the dialog."}
+                : "Webhook URL and signing secret are set in the dialog."}
             </span>
           </div>
         ) : (

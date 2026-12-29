@@ -9,7 +9,7 @@ export function TeamPermissionsCard({ form }: { form: TeamFormController }) {
   return (
     <FormCard
       title="Team Permission Ceiling"
-      subtitle="The ceiling can only restrict what members already hold. Effective team permission is the ceiling intersected with each member's permissions. A ceiling never grants a capability."
+      subtitle="A ceiling restricts member permissions; it never grants new ones."
     >
       {/* Mobile: compact checkbox chips */}
       <div className="grid grid-cols-2 gap-1.5 sm:hidden">

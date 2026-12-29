@@ -74,7 +74,7 @@ export function MemoryPage() {
       <PageHeader
         icon={<Brain size={19} />}
         title="Memory Explorer"
-        subtitle="Durable facts stored through store_memory and conversation turns recorded per agent + session. Facts and session history are injected into the prompt when relevant and can be recalled or searched during a run."
+        subtitle="Durable facts and conversation turns used by agents."
         badge={
           <Badge tone="var(--tone-blue-bright)">
             {facts.length} facts · {turns.length} turns shown
@@ -86,7 +86,7 @@ export function MemoryPage() {
 
       <Panel
         title="Durable facts"
-        subtitle="Stored per agent; upserted by normalized key. Only agents with ai:memory.write (for example the Memory capture skill) can write facts."
+        subtitle="Written by agents with ai:memory.write."
         right={
           <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
             <Select
@@ -129,7 +129,7 @@ export function MemoryPage() {
               ? "Loading facts…"
               : factQuery.trim()
                 ? "No stored facts match this search."
-                : "No durable facts stored yet for this agent. Ask an agent with Memory capture (ai:memory.write) to remember something — for example: “Remember that my preferred currency is EUR.”"}
+                : "No facts stored yet. Ask an agent with Memory capture to remember something."}
           </Empty>
         ) : (
           <>
@@ -175,7 +175,7 @@ export function MemoryPage() {
 
       <Panel
         title="Conversation turns"
-        subtitle="Newest recorded turns across sessions. The runtime replays the last 12 turns for the same agent + session as chat history."
+        subtitle="Recent turns replayed as chat history."
         right={
           <div className="flex w-full items-center gap-1.5 sm:w-auto sm:flex-wrap">
             <Select

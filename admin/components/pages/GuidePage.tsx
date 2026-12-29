@@ -23,7 +23,7 @@ export function GuidePage() {
       <PageHeader
         icon={<BookOpen size={19} />}
         title="Framework Guide"
-        subtitle="How moorctrl composes providers, agents, permissions, workflow sequences, the runtime, memory, traces and background queues. Everything here is implemented in the open-source server in this repository."
+        subtitle="How the control plane, runtime and workflows fit together."
         badge={<Badge tone="var(--tone-blue-bright)">{overview.policy_version}</Badge>}
       />
 

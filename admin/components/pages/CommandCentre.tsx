@@ -35,7 +35,7 @@ export function CommandCentre() {
       <PageHeader
         icon={<LayoutDashboard size={19} />}
         title="Command Centre"
-        subtitle="Live operational state for moorctrl: runtime, model providers, agents, workflow sequences, memory, jobs and events."
+        subtitle="Live state of providers, agents, workflows and queues."
         badge={
           <span
             className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[11px] font-bold leading-none sm:px-2 sm:py-1 sm:text-sm ${
@@ -121,7 +121,7 @@ export function CommandCentre() {
           </Panel>
 
           {/* Operational state */}
-          <Panel tint="accent" title="Operational state" subtitle="Durable counts from traces, jobs, events, provider probes and the audit log">
+          <Panel tint="accent" title="Operational state" subtitle="Counts from traces, jobs, providers and audit">
             <div className="grid grid-cols-3 gap-1 sm:grid-cols-3 lg:grid-cols-5">
               <Stat label="Running traces" value={running} tone={running > 0 ? "var(--tone-blue-bright)" : undefined} />
               <Stat label="Failed traces · 24h" value={failed24h} tone={failed24h > 0 ? "var(--tone-red-strong)" : undefined} />

@@ -184,7 +184,7 @@ export function InboxPage() {
       <PageHeader
         icon={<MessageSquare size={19} />}
         title="Conversations"
-        subtitle="Shared inbox for SMS, iMessage and other Photon channels. Inbound replies, agent drafts and manual replies live in one thread per contact; manual replies bypass the agent approval queue but consent and channel rules still apply."
+        subtitle="Shared inbox for SMS, iMessage and Photon channels."
         badge={<Badge tone="#60a5fa">{conversations.length} conversation{conversations.length === 1 ? "" : "s"}</Badge>}
         onRefresh={refreshAll}
         refreshing={refreshing}
@@ -196,9 +196,9 @@ export function InboxPage() {
           <div className={`${PANEL_TITLE_CLS} px-1.5 pb-1.5 pt-1`}>Threads</div>
           {loading ? <Empty>Loading conversations…</Empty> : conversations.length === 0 ? (
             <div className="px-1.5">
-              <Empty>No conversations yet. Inbound messages from your connected channel appear here automatically once the Photon webhook URL is configured.</Empty>
+              <Empty>No conversations yet. Inbound messages appear here once a channel is connected.</Empty>
               <div className="text-[11px] leading-snug text-text-muted sm:text-base">
-                Add recipients in <Link href="/contacts" className={LINK_CLS}>Contacts</Link>, connect a channel in <Link href="/" className={LINK_CLS}>Command Centre → Connect SMS / iMessage</Link>, then run an agent with the <code>send_message</code> tool or reply here.
+                Add a contact in <Link href="/contacts" className={LINK_CLS}>Contacts</Link> and connect a channel from the <Link href="/" className={LINK_CLS}>Command Centre</Link>.
               </div>
             </div>
           ) : (
