@@ -11,7 +11,7 @@ import { Empty, Panel, extractErr, fmtDate } from "@/components/ui";
 import { Badge, Btn, InlineNote, Select, Toolbar } from "@/components/control-plane/shared";
 import { RefreshButton } from "@/components/console/kit/controls";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/console/kit/table";
-import { Bot, Clock, MessageSquare, Play, Plus, Power, Trash2, Zap } from "lucide-react";
+import { Bot, Clock, ExternalLink, MessageSquare, Play, Plus, Power, Trash2, Zap } from "lucide-react";
 
 function triggerLabel(pb: Playbook): string {
   const kw = pb.trigger_config?.keyword;
@@ -214,6 +214,31 @@ export function PlaybooksPage() {
           Read-only: installing, changing or running playbooks requires the Agent Operations console permission.
         </div>
       )}
+
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 border border-border border-l-2 border-l-[var(--accent)] bg-tint px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-2">
+        <p className="m-0 text-xs leading-snug text-text-muted sm:text-base">
+          <strong className="font-semibold text-text-primary">Built on moorctrl</strong>
+          <span> · See it in production:</span>
+        </p>
+        <Toolbar>
+          <a
+            href="https://stayassistant.rezn8.ai/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
+          >
+            StayAssistant <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
+          </a>
+          <a
+            href="https://ordrift.rezn8.ai/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
+          >
+            Ordrift <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
+          </a>
+        </Toolbar>
+      </div>
 
       {missingTemplates.length > 0 && (
         <Panel
