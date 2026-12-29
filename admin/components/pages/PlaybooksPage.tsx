@@ -11,7 +11,7 @@ import { Empty, Panel, extractErr, fmtDate } from "@/components/ui";
 import { Badge, Btn, InlineNote, Select, Toolbar } from "@/components/control-plane/shared";
 import { RefreshButton } from "@/components/console/kit/controls";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/console/kit/table";
-import { Bot, Clock, ExternalLink, MessageSquare, Play, Plus, Power, Trash2, Zap } from "lucide-react";
+import { Bot, Clock, ExternalLink, MessageSquare, Play, Power, Trash2, Zap } from "lucide-react";
 
 function triggerLabel(pb: Playbook): string {
   const kw = pb.trigger_config?.keyword;
@@ -135,23 +135,6 @@ export function PlaybooksPage() {
     return () => clearInterval(id);
   }, [loadRuns]);
 
-  const install = async (keys: string[], label: string) => {
-    setBusy(`install:${label}`); setError("");
-    try {
-      const r = await adminAPI.installPlaybookTemplates(keys);
-      const n = (r.data.installed || []).length;
-      notify(n > 0 ? `Installed ${n} starter playbook${n === 1 ? "" : "s"}.` : "Those templates are already installed.");
-      await load();
-      // Template installs create agents; refresh the control-plane overview so
-      // agent names and counts update without a page reload.
-      await reload();
-    } catch (e: unknown) {
-      setError(extractErr(e));
-    } finally {
-      setBusy("");
-    }
-  };
-
   const toggleStatus = async (pb: Playbook) => {
     setBusy(`${pb.id}:status`); setError("");
     try {
@@ -196,7 +179,6 @@ export function PlaybooksPage() {
     }
   };
 
-  const missingTemplates = templates.filter(t => !t.installed);
   const latestRunByPlaybook = useMemo(() => {
     const m = new Map<string, PlaybookRun>();
     for (const r of runs) if (r.playbook_id && !m.has(r.playbook_id)) m.set(r.playbook_id, r);
@@ -217,21 +199,14 @@ export function PlaybooksPage() {
       {error && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{error}</div>}
       {!canMutate && (
         <div className="mb-2 bg-[var(--tint-neutral)] px-2 py-1.5 text-xs leading-snug text-text-muted sm:px-2.5 sm:text-base">
-          Read-only: installing, changing or running playbooks requires the Agent Operations console permission.
+          Read-only: changing or running playbooks requires the Agent Operations console permission.
         </div>
       )}
 
-      {missingTemplates.length > 0 && (
+      {templates.length > 0 && (
         <Panel
           title="Starter templates"
-          subtitle="Install ready-made playbooks and their agents for hotels, Airbnb hosts and Shopify-style fulfilment. Templates are idempotent — installing again skips what already exists."
-          right={canMutate ? (
-            <Toolbar>
-              <Btn variant="primary" onClick={() => void install([], "all")} disabled={busy !== ""}>
-                <Plus size={12} /> {busy === "install:all" ? "Installing…" : "Install all templates"}
-              </Btn>
-            </Toolbar>
-          ) : undefined}
+          subtitle="Explore starter playbooks for hotels, Airbnb hosts and Shopify-style fulfilment. Install them from StayAssistant or Ordrift."
         >
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
             {templates.map(tpl => {
@@ -249,23 +224,16 @@ export function PlaybooksPage() {
                     {tpl.agents.length > 0 && <div><strong className="text-text-secondary">Agents</strong> · {tpl.agents.join(", ")}</div>}
                     <div><strong className="text-text-secondary">Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
                   </div>
-                  {((canMutate && !tpl.installed) || product) && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      {canMutate && !tpl.installed && (
-                        <Btn variant="primary" onClick={() => void install([tpl.key], tpl.key)} disabled={busy !== ""}>
-                          <Plus size={12} /> {busy === `install:${tpl.key}` ? "Installing…" : "Install template"}
-                        </Btn>
-                      )}
-                      {product && (
-                        <a
-                          href={product.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
-                        >
-                          {product.label} <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
-                        </a>
-                      )}
+                  {product && (
+                    <div className="mt-2">
+                      <a
+                        href={product.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 bg-bg-secondary px-2 py-1 text-[11px] font-semibold leading-normal text-text-primary no-underline transition-colors duration-150 hover:bg-bg-hover sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm"
+                      >
+                        {product.label} <ExternalLink size={11} className="shrink-0" aria-hidden="true" />
+                      </a>
                     </div>
                   )}
                 </div>
@@ -282,7 +250,7 @@ export function PlaybooksPage() {
       >
         {loading && playbooks.length === 0 ? <Empty>Loading playbooks…</Empty> : playbooks.length === 0 ? (
           <Empty>
-            No playbooks yet. Install a starter template above, or create one through the API. You can also connect your channel and add contacts from <Link href="/onboarding" className={LINK_CLS}>Get started</Link>.
+            No playbooks yet. Install a starter playbook from StayAssistant or Ordrift above, or create one through the API. You can also connect your channel and add contacts from <Link href="/onboarding" className={LINK_CLS}>Get started</Link>.
           </Empty>
         ) : (
           <div className="grid gap-1.5 sm:gap-2">
