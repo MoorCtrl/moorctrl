@@ -3,24 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  adminAPI, Contact, Playbook, PlaybookRun, PlaybookSetupStatus, PlaybookStep, PlaybookTemplate,
+  adminAPI, PlaybookRun, PlaybookSetupStatus, PlaybookStep, PlaybookTemplate,
 } from "@/lib/api";
 import { useConsole } from "@/contexts/ConsoleContext";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, Panel, extractErr, fmtDate } from "@/components/ui";
-import { Badge, Btn, InlineNote, Select, Toolbar } from "@/components/control-plane/shared";
+import { Badge, Toolbar } from "@/components/control-plane/shared";
 import { RefreshButton } from "@/components/console/kit/controls";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/console/kit/table";
-import { Bot, Clock, ExternalLink, MessageSquare, Play, Power, Trash2, Zap } from "lucide-react";
-
-function triggerLabel(pb: Playbook): string {
-  const kw = pb.trigger_config?.keyword;
-  switch (pb.trigger_type) {
-    case "inbound_message": return `Inbound message${kw ? ` · contains “${kw}”` : " · any message"}`;
-    case "contact_added": return "Contact added";
-    default: return "Manual run";
-  }
-}
+import { ExternalLink, Zap } from "lucide-react";
 
 function formatWait(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -67,7 +58,7 @@ function verticalBorderClass(vertical: string): string {
   }
 }
 
-const CARD_CLS = "min-w-0 border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-2.5 sm:py-2";
+const CARD_CLS = "min-w-0 border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-3 sm:py-2.5";
 const LINK_CLS = "font-medium text-accent no-underline hover:underline";
 
 const TEMPLATE_PRODUCT_LINKS: Record<string, { href: string; label: string }> = {
@@ -76,19 +67,13 @@ const TEMPLATE_PRODUCT_LINKS: Record<string, { href: string; label: string }> = 
 };
 
 export function PlaybooksPage() {
-  const { overview, notify, reload } = useConsole();
-  const canMutate = overview.operator.can_mutate;
+  const { overview } = useConsole();
 
   const [templates, setTemplates] = useState<PlaybookTemplate[]>([]);
   const [setup, setSetup] = useState<PlaybookSetupStatus | null>(null);
-  const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
   const [runs, setRuns] = useState<PlaybookRun[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-  const [contactPick, setContactPick] = useState<Record<string, string>>({});
 
   const agentNames = useMemo(() => {
     const m = new Map<string, string>();
@@ -99,22 +84,17 @@ export function PlaybooksPage() {
   const load = useCallback(async (spin = false) => {
     if (spin) setRefreshing(true);
     try {
-      const [tplRes, pbRes, runRes, contactRes] = await Promise.all([
+      const [tplRes, runRes] = await Promise.all([
         adminAPI.listPlaybookTemplates(),
-        adminAPI.listPlaybooks(),
         adminAPI.listPlaybookRuns("", 40),
-        adminAPI.listContacts("", 500),
       ]);
       setTemplates(tplRes.data.templates || []);
       setSetup(tplRes.data.setup);
-      setPlaybooks(pbRes.data.playbooks || []);
       setRuns(runRes.data.runs || []);
-      setContacts((contactRes.data.contacts || []).filter(c => c.consent_status === "subscribed" && c.is_active));
       setError("");
     } catch (e: unknown) {
       setError(extractErr(e));
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, []);
@@ -132,90 +112,34 @@ export function PlaybooksPage() {
     return () => clearInterval(id);
   }, [loadRuns]);
 
-  const toggleStatus = async (pb: Playbook) => {
-    setBusy(`${pb.id}:status`); setError("");
-    try {
-      const next = pb.status === "active" ? "paused" : "active";
-      await adminAPI.updatePlaybook(pb.id, { status: next });
-      notify(`${pb.name} is now ${next}.`);
-      await load();
-    } catch (e: unknown) {
-      setError(extractErr(e));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const runNow = async (pb: Playbook) => {
-    const contactID = contactPick[pb.id] || "";
-    if (!contactID) { setError("Choose a contact before running the playbook."); return; }
-    setBusy(`${pb.id}:run`); setError("");
-    try {
-      await adminAPI.runPlaybook(pb.id, contactID);
-      const c = contacts.find(x => x.id === contactID);
-      notify(`Playbook “${pb.name}” queued for ${c?.name || c?.phone || "contact"}. Watch the run below; sends that need approval appear in Approvals.`);
-      await load();
-    } catch (e: unknown) {
-      setError(extractErr(e));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const remove = async (pb: Playbook) => {
-    if (!window.confirm(`Delete playbook “${pb.name}”? Its run history is kept.`)) return;
-    setBusy(`${pb.id}:delete`); setError("");
-    try {
-      await adminAPI.deletePlaybook(pb.id);
-      notify(`Playbook “${pb.name}” deleted.`);
-      await load();
-    } catch (e: unknown) {
-      setError(extractErr(e));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const latestRunByPlaybook = useMemo(() => {
-    const m = new Map<string, PlaybookRun>();
-    for (const r of runs) if (r.playbook_id && !m.has(r.playbook_id)) m.set(r.playbook_id, r);
-    return m;
-  }, [runs]);
-  const activeCount = playbooks.filter(p => p.status === "active").length;
-
   return (
     <div>
       <PageHeader
         icon={<Zap size={19} />}
         title="Playbooks"
-        subtitle="Messaging playbooks for inbound messages, contacts and manual runs."
-        badge={<Badge tone="var(--tone-blue-bright)">{playbooks.length} playbook{playbooks.length === 1 ? "" : "s"} · {activeCount} active</Badge>}
+        subtitle="Prebuilt playbooks and recent runs."
+        badge={<Badge tone="var(--tone-blue-bright)">{templates.length} starter template{templates.length === 1 ? "" : "s"}</Badge>}
         onRefresh={() => load(true)}
         refreshing={refreshing}
       />
       {error && <div className="mb-2 text-xs leading-normal text-[var(--tone-error)] sm:text-base">{error}</div>}
-      {!canMutate && (
-        <div className="mb-2 bg-[var(--tint-neutral)] px-2 py-1.5 text-xs leading-snug text-text-muted sm:px-2.5 sm:text-base">
-          Read-only: playbook changes require Agent Operations.
-        </div>
-      )}
 
       {templates.length > 0 && (
         <Panel
           title="Starter templates"
-          subtitle="Ready-made playbooks. Open StayAssistant or Ordrift."
+          subtitle="Prebuilt playbooks for common use cases. Open StayAssistant or Ordrift to install and run them."
         >
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {templates.map(tpl => {
               const product = TEMPLATE_PRODUCT_LINKS[tpl.vertical];
               return (
                 <div key={tpl.key} className={`${CARD_CLS} ${verticalBorderClass(tpl.vertical)}`}>
                   <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <strong className="text-xs font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
+                    <strong className="text-sm font-semibold leading-snug text-text-primary sm:text-base">{tpl.name}</strong>
                     <Badge tone={verticalTone(tpl.vertical)}>{tpl.vertical || "general"}</Badge>
                   </div>
-                  <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
-                  <div className="text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">
+                  <p className="m-0 mb-1.5 text-xs leading-snug text-text-muted sm:text-base sm:leading-relaxed">{tpl.description}</p>
+                  <div className="text-xs leading-snug text-text-muted sm:text-base sm:leading-relaxed">
                     <div><strong className="text-text-secondary">Trigger</strong> · {tpl.trigger_type === "inbound_message" ? "Inbound SMS / iMessage" : tpl.trigger_type === "contact_added" ? "Contact added" : "Manual run"}</div>
                     {tpl.agents.length > 0 && <div><strong className="text-text-secondary">Agents</strong> · {tpl.agents.join(", ")}</div>}
                     <div><strong className="text-text-secondary">Steps</strong> · {tpl.steps.map((s, i) => `${i + 1}. ${s}`).join(" → ")}</div>
@@ -240,109 +164,11 @@ export function PlaybooksPage() {
       )}
 
       <Panel
-        title="Playbooks"
-        right={<Badge tone={activeCount > 0 ? "#4ade80" : "#94a3b8"}>{activeCount} active</Badge>}
-      >
-        {loading && playbooks.length === 0 ? <Empty>Loading playbooks…</Empty> : playbooks.length === 0 ? (
-          <Empty>
-            No playbooks yet. Open StayAssistant or Ordrift, or create one through the API.
-          </Empty>
-        ) : (
-          <div className="grid gap-1.5 sm:gap-2">
-            {playbooks.map(pb => {
-              const latest = latestRunByPlaybook.get(pb.id);
-              const steps = pb.steps || [];
-              const pick = contactPick[pb.id] || "";
-              return (
-                <div
-                  key={pb.id}
-                  className={`border border-l-2 border-border bg-[var(--tint-neutral)] px-2 py-1.5 sm:px-3 sm:py-2 ${
-                    pb.status === "active" ? "border-l-[var(--tone-green-strong)]" : "border-l-[var(--tone-slate)]"
-                  }`}
-                >
-                  <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:mb-1.5 sm:gap-2">
-                    <strong className="text-[13px] font-semibold leading-snug text-text-primary sm:text-base">{pb.name}</strong>
-                    <Badge tone={pb.status === "active" ? "#4ade80" : "#94a3b8"}>{pb.status}</Badge>
-                    {pb.vertical && <Badge tone={verticalTone(pb.vertical)}>{pb.vertical}</Badge>}
-                    <Badge tone="#a78bfa">{triggerLabel(pb)}</Badge>
-                    <span className="font-mono text-[10px] text-text-muted sm:text-base">{pb.key}</span>
-                    <span className="flex-1" />
-                    {latest && (
-                      <span className="text-[10px] text-text-muted sm:text-base">
-                        last run: <Badge tone={runTone(latest.status)}>{latest.status}</Badge>
-                      </span>
-                    )}
-                    {canMutate && (
-                      <Btn onClick={() => void toggleStatus(pb)} disabled={busy !== ""} title={pb.status === "active" ? "Pause this playbook" : "Activate this playbook"}>
-                        <Power size={12} /> {busy === `${pb.id}:status` ? "Saving…" : pb.status === "active" ? "Pause" : "Activate"}
-                      </Btn>
-                    )}
-                    {canMutate && (
-                      <Btn variant="danger" onClick={() => void remove(pb)} disabled={busy !== ""} title="Delete playbook">
-                        <Trash2 size={12} />
-                      </Btn>
-                    )}
-                  </div>
-                  {pb.description && (
-                    <p className="m-0 mb-1.5 text-[11px] leading-snug text-text-muted sm:text-base sm:leading-relaxed">{pb.description}</p>
-                  )}
-                  <div className="mb-2 grid gap-0.5">
-                    {steps.map((step, i) => (
-                      <div
-                        key={step.id || i}
-                        className={`flex flex-wrap items-center gap-1.5 text-[11px] leading-snug sm:gap-2 sm:text-base ${
-                          i === 0 ? "" : "border-t border-border pt-0.5 sm:pt-1"
-                        }`}
-                      >
-                        <span className="w-3.5 font-mono text-[10px] text-text-muted sm:w-4 sm:text-base">{i + 1}</span>
-                        {step.type === "agent" && <Bot size={12} className="shrink-0 text-[#a78bfa]" />}
-                        {step.type === "send_message" && <MessageSquare size={12} className="shrink-0 text-[#60a5fa]" />}
-                        {step.type === "wait" && <Clock size={12} className="shrink-0 text-[#fbbf24]" />}
-                        <span className="min-w-0 break-words text-text-secondary">{stepChip(step, agentNames)}</span>
-                        {step.label && <span className="text-[10px] text-text-muted sm:text-base">· {step.label}</span>}
-                      </div>
-                    ))}
-                  </div>
-                  {canMutate && (
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <div className="w-full sm:w-[260px]">
-                        <Select
-                          value={pick}
-                          onChange={e => setContactPick(cur => ({ ...cur, [pb.id]: e.target.value }))}
-                          aria-label={`Contact for ${pb.name}`}
-                        >
-                          <option value="">Choose a subscribed contact…</option>
-                          {contacts.map(c => <option key={c.id} value={c.id}>{c.name || c.phone} · {c.phone}</option>)}
-                        </Select>
-                      </div>
-                      <Btn variant="primary" onClick={() => void runNow(pb)} disabled={busy !== "" || !pick}>
-                        <Play size={12} /> {busy === `${pb.id}:run` ? "Queueing…" : "Run now"}
-                      </Btn>
-                      {pb.trigger_type !== "manual" && (
-                        <span className="text-[10px] leading-snug text-text-muted sm:text-base">
-                          Starts automatically on: {triggerLabel(pb).toLowerCase()}
-                        </span>
-                      )}
-                      {contacts.length === 0 && (
-                        <span className="text-[10px] leading-snug text-text-muted sm:text-base">
-                          Add a subscribed contact in <Link href="/contacts" className={LINK_CLS}>Contacts</Link> to run manually.
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
-
-      <Panel
         title="Recent runs"
         subtitle="Run history and approval waits."
         right={
           <Toolbar>
-            <Link href="/approvals" className={`inline-flex items-center gap-1 text-[11px] font-medium text-accent no-underline hover:underline sm:text-base`}>
+            <Link href="/approvals" className="inline-flex items-center gap-1 text-[11px] font-medium text-accent no-underline hover:underline sm:text-base">
               Approvals →
             </Link>
             <RefreshButton onClick={() => void loadRuns()} label="Refresh" />
